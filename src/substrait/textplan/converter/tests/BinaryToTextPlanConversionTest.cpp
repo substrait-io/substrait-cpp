@@ -48,21 +48,21 @@ std::vector<TestCase> getTestCases() {
       },
       {
           "empty extension space",
-          R"(extension_uris: {
-            extension_uri_anchor: 42;
-            uri: "http://life@everything",
+          R"(extension_urns: {
+            extension_urn_anchor: 42;
+            urn: "http://life@everything",
           })",
           WhenSerialized(Eq("")),
       },
       {
           "used extension space",
-          R"(extension_uris: {
-            extension_uri_anchor: 42;
-            uri: "http://life@everything",
+          R"(extension_urns: {
+            extension_urn_anchor: 42;
+            urn: "http://life@everything",
           }
           extensions: {
             extension_function: {
-              extension_uri_reference: 42
+              extension_urn_reference: 42
               function_anchor: 5
               name: "sum:fp64_fp64"
             }
@@ -76,49 +76,49 @@ std::vector<TestCase> getTestCases() {
           "seven extensions, no uris",
           R"(extensions: {
             extension_function: {
-              extension_uri_reference: 0
+              extension_urn_reference: 0
               function_anchor: 4
               name: "lte:fp64_fp64"
             }
           }
           extensions: {
             extension_function: {
-              extension_uri_reference: 0
+              extension_urn_reference: 0
               function_anchor: 5
               name: "sum:fp64_fp64"
             }
           }
           extensions: {
             extension_function: {
-              extension_uri_reference: 0
+              extension_urn_reference: 0
               function_anchor: 3
               name: "lt:fp64_fp64"
             }
           }
           extensions: {
             extension_function: {
-              extension_uri_reference: 0
+              extension_urn_reference: 0
               function_anchor: 0
               name: "is_not_null:fp64"
             }
           }
           extensions: {
             extension_function: {
-              extension_uri_reference: 0
+              extension_urn_reference: 0
               function_anchor: 1
               name: "and:bool_bool"
             }
           }
           extensions: {
             extension_function: {
-              extension_uri_reference: 0
+              extension_urn_reference: 0
               function_anchor: 2
               name: "gte:fp64_fp64"
             }
           }
           extensions: {
             extension_function: {
-              extension_uri_reference: 0
+              extension_urn_reference: 0
               function_anchor: 6
               name: "multiply:opt_fp64_fp64"
             }
@@ -376,55 +376,6 @@ std::vector<TestCase> getTestCases() {
                   "#3",
                 ]
               })")),
-      },
-      {
-          "simple expression with deprecated args",
-          R"(relations: {
-            root: {
-              input: {
-                filter: {
-                  condition: {
-                    scalar_function: {
-                      function_reference: 4,
-                      args: [
-                        {
-                          selection: {
-                            direct_reference: {
-                              struct_field: {
-                                field: 2
-                              }
-                            }
-                          }
-                        },
-                        {
-                          literal: {
-                            nullable: false,
-                            fp64: 0.07
-                          }
-                        }
-                      ],
-                      output_type: {
-                        bool: {
-                          type_variation_reference: 0,
-                          nullability: NULLABILITY_NULLABLE
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          })",
-          AllOf(
-              HasSymbols({"root.names", "filter", "root"}),
-              WhenSerialized(EqSquashingWhitespace(
-                  R"(pipelines {
-                       filter -> root;
-                     }
-
-                     filter relation filter {
-                       filter functionref#4(field#2, 0.07_fp64)->bool?;
-                     })"))),
       },
       {
           "simple expression with function arguments",

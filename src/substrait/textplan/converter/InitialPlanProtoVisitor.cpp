@@ -228,19 +228,19 @@ std::any InitialPlanProtoVisitor::visitExtension(
       std::nullopt,
       std::make_shared<FunctionData>(
           extension.extension_function().name(),
-          extension.extension_function().extension_uri_reference(),
+          extension.extension_function().extension_urn_reference(),
           extension.extension_function().function_anchor()));
   return std::nullopt;
 }
 
 std::any InitialPlanProtoVisitor::visitExtensionUri(
-    const ::substrait::proto::extensions::SimpleExtensionURI& uri) {
+    const ::substrait::proto::extensions::SimpleExtensionURN& uri) {
   symbolTable_->defineSymbol(
-      uri.uri(),
+      uri.urn(),
       PROTO_LOCATION(uri),
       SymbolType::kExtensionSpace,
       std::nullopt,
-      std::make_shared<ExtensionSpaceData>(uri.extension_uri_anchor()));
+      std::make_shared<ExtensionSpaceData>(uri.extension_urn_anchor()));
   return std::nullopt;
 }
 
@@ -496,7 +496,7 @@ void InitialPlanProtoVisitor::updateLocalSchema(
     case ::substrait::proto::Rel::RelTypeCase::kAggregate:
       addFieldsToRelation(relationData, relation.aggregate().input());
       for (const auto& grouping : relation.aggregate().groupings()) {
-        addGroupingToRelation(relationData, grouping);
+        addGroupingToRelation(relationData, relation.aggregate(), grouping);
       }
       for (const auto& measure : internalRelation.aggregate().measures()) {
         auto uniqueName = symbolTable_->getUniqueName("measurename");
@@ -677,8 +677,16 @@ void InitialPlanProtoVisitor::updateLocalSchema(
 
 void InitialPlanProtoVisitor::addGroupingToRelation(
     const std::shared_ptr<RelationData>& relationData,
+    const ::substrait::proto::AggregateRel& aggregate,
     const ::substrait::proto::AggregateRel_Grouping& grouping) {
-  for (const auto& expr : grouping.grouping_expressions()) {
+  for (const auto& reference : grouping.expression_references()) {
+    if (reference >=
+        static_cast<uint32_t>(aggregate.grouping_expressions_size())) {
+      errorListener_->addError(
+          "Grouping referenced an expression that does not exist.");
+      continue;
+    }
+    const auto& expr = aggregate.grouping_expressions(reference);
     // TODO -- Add support for groupings made up of complicated expressions.
     if (expr.has_selection()) {
       auto mapping = expr.selection().direct_reference().struct_field().field();

@@ -150,16 +150,21 @@ namespace io::substrait {
 std::shared_ptr<Extension> Extension::load(const std::string& basePath) {
   static const std::vector<std::string> kExtensionFiles{
       "functions_aggregate_approx.yaml",
+      "functions_aggregate_decimal_output.yaml",
       "functions_aggregate_generic.yaml",
       "functions_arithmetic.yaml",
       "functions_arithmetic_decimal.yaml",
       "functions_boolean.yaml",
       "functions_comparison.yaml",
       "functions_datetime.yaml",
+      "functions_geometry.yaml",
+      "functions_list.yaml",
       "functions_logarithmic.yaml",
       "functions_rounding.yaml",
+      "functions_rounding_decimal.yaml",
       "functions_string.yaml",
       "functions_set.yaml",
+      "functions_table.yaml",
   };
   return load(basePath, kExtensionFiles);
 }

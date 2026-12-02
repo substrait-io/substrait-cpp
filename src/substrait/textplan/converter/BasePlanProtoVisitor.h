@@ -101,7 +101,6 @@ class BasePlanProtoVisitor {
       const ::substrait::proto::Expression_Subquery& query);
   virtual std::any visitNested(
       const ::substrait::proto::Expression_Nested& structure);
-  virtual std::any visitEnum(const ::substrait::proto::Expression_Enum& value);
   virtual std::any visitStructSelect(
       const ::substrait::proto::Expression_MaskExpression_StructSelect&
           structure);
@@ -195,7 +194,7 @@ class BasePlanProtoVisitor {
       const ::substrait::proto::RelRoot& relation);
 
   virtual std::any visitExtensionUri(
-      const ::substrait::proto::extensions::SimpleExtensionURI& uri);
+      const ::substrait::proto::extensions::SimpleExtensionURN& uri);
   virtual std::any visitExtension(
       const ::substrait::proto::extensions::SimpleExtensionDeclaration&
           extension);

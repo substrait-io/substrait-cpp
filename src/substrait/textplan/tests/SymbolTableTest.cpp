@@ -33,7 +33,7 @@ class SymbolTableTest : public ::testing::Test {
 
   static SymbolTable createSimpleTable(::substrait::proto::Plan* plan) {
     auto* ptr1 = plan->add_relations();
-    auto* ptr2 = plan->add_extension_uris();
+    auto* ptr2 = plan->add_extension_urns();
     auto* ptr3 = plan->add_extensions();
 
     SymbolTable table;
@@ -103,7 +103,7 @@ TEST_F(SymbolTableTest, LocationsUnchangedAfterCopy) {
   ::substrait::proto::Plan plan;
   SymbolTable table = createSimpleTable(&plan);
   auto* ptr1 = &plan.relations(0);
-  auto* ptr2 = plan.mutable_extension_uris(0);
+  auto* ptr2 = plan.mutable_extension_urns(0);
   auto* ptr3 = &plan.extensions(0);
 
   const SymbolTable& table2 = table;
@@ -117,7 +117,7 @@ TEST_F(SymbolTableTest, LocationsUnchangedAfterCopy) {
       ::testing::Eq(ptr1));
   ASSERT_THAT(
       ANY_CAST(
-          ::substrait::proto::extensions::SimpleExtensionURI*,
+          ::substrait::proto::extensions::SimpleExtensionURN*,
           symbols[1]->blob),
       ::testing::Eq(ptr2));
   ASSERT_THAT(

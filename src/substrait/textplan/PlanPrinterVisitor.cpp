@@ -7,6 +7,7 @@
 #include <any>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include "substrait/textplan/Location.h"
@@ -33,8 +34,8 @@
 // requires calling deprecated APIs.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-#pragma gcc diagnostic push
-#pragma gcc diagnostic ignored "-Wdeprecated-declarations"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 
 namespace io::substrait::textplan {
 
@@ -78,6 +79,21 @@ std::string visitEnumArgument(const std::string& str) {
   std::stringstream text;
   text << str << "_enum";
   return text.str();
+}
+
+// Converts the subseconds of an interval (expressed at the interval's
+// precision) into microseconds.
+int64_t intervalSubsecondsToMicroseconds(
+    const ::substrait::proto::Expression_Literal_IntervalDayToSecond&
+        interval) {
+  int64_t value = interval.subseconds();
+  for (int precision = interval.precision(); precision < 6; ++precision) {
+    value *= 10;
+  }
+  for (int precision = interval.precision(); precision > 6; --precision) {
+    value /= 10;
+  }
+  return value;
 }
 
 bool isAggregate(const SymbolInfo* symbol) {
@@ -550,18 +566,21 @@ std::any PlanPrinterVisitor::visitType(const ::substrait::proto::Type& type) {
           "Invalid type message -- type was not included.");
       return std::string("MISSING_TYPE");
     case ::substrait::proto::Type::kBinary:
-    case ::substrait::proto::Type::kTimestamp:
-    case ::substrait::proto::Type::kTime:
+    case ::substrait::proto::Type::kPrecisionTimestamp:
+    case ::substrait::proto::Type::kPrecisionTime:
     case ::substrait::proto::Type::kIntervalYear:
     case ::substrait::proto::Type::kIntervalDay:
-    case ::substrait::proto::Type::kTimestampTz:
+    case ::substrait::proto::Type::kIntervalCompound:
+    case ::substrait::proto::Type::kPrecisionTimestampTz:
     case ::substrait::proto::Type::kUuid:
     case ::substrait::proto::Type::kFixedBinary:
     case ::substrait::proto::Type::kStruct:
     case ::substrait::proto::Type::kList:
     case ::substrait::proto::Type::kMap:
     case ::substrait::proto::Type::kUserDefined:
-    case ::substrait::proto::Type::kUserDefinedTypeReference:
+    case ::substrait::proto::Type::kFunc:
+    case ::substrait::proto::Type::kUnbound:
+    case ::substrait::proto::Type::kAlias:
       errorListener_->addError(
           "Unsupported type requested: " + type.ShortDebugString());
       return std::string("UNSUPPORTED_TYPE");
@@ -613,8 +632,9 @@ std::any PlanPrinterVisitor::visitLiteral(
       text << "\"" << stringEscape(literal.string()) << "\"_string";
       break;
     case ::substrait::proto::Expression_Literal::kBinary:
-    case ::substrait::proto::Expression_Literal::kTimestamp:
-    case ::substrait::proto::Expression_Literal::kTime:
+    case ::substrait::proto::Expression_Literal::kPrecisionTimestamp:
+    case ::substrait::proto::Expression_Literal::kPrecisionTime:
+    case ::substrait::proto::Expression_Literal::kIntervalCompound:
       errorListener_->addError(
           "Literal of this type not yet supported: " +
           literal.ShortDebugString());
@@ -628,7 +648,8 @@ std::any PlanPrinterVisitor::visitLiteral(
     case ::substrait::proto::Expression_Literal::kIntervalDayToSecond: {
       text << "{" << literal.interval_day_to_second().days() << "_days"
            << ", " << literal.interval_day_to_second().seconds() << "_seconds"
-           << ", " << literal.interval_day_to_second().microseconds()
+           << ", "
+           << intervalSubsecondsToMicroseconds(literal.interval_day_to_second())
            << "_microseconds"
            << "}_interval_day"; // TODO - Change spec to better name.
       break;
@@ -651,7 +672,7 @@ std::any PlanPrinterVisitor::visitLiteral(
     case ::substrait::proto::Expression_Literal::kFixedBinary:
     case ::substrait::proto::Expression_Literal::kStruct:
     case ::substrait::proto::Expression_Literal::kMap:
-    case ::substrait::proto::Expression_Literal::kTimestampTz:
+    case ::substrait::proto::Expression_Literal::kPrecisionTimestampTz:
     case ::substrait::proto::Expression_Literal::kUuid:
     case ::substrait::proto::Expression_Literal::kNull:
     case ::substrait::proto::Expression_Literal::kList:
@@ -735,13 +756,6 @@ std::any PlanPrinterVisitor::visitScalarFunction(
         text << "SCALAR_FUNCTION_ARGUMENT_TYPE_MISSING";
         break;
     }
-    hasPreviousText = true;
-  }
-  for (const auto& arg : function.args()) {
-    if (hasPreviousText) {
-      text << ", ";
-    }
-    text << ANY_CAST(std::string, visitExpression(arg));
     hasPreviousText = true;
   }
   if (!hasPreviousText) {
@@ -837,14 +851,6 @@ std::any PlanPrinterVisitor::visitNested(
   return std::string("NESTED_NOT_YET_IMPLEMENTED");
 }
 
-std::any PlanPrinterVisitor::visitEnum(
-    const ::substrait::proto::Expression_Enum& value) {
-  errorListener_->addError(
-      "Enum expressions are deprecated and not supported: " +
-      value.ShortDebugString());
-  return std::string("ENUM_EXPRESSION_DEPRECATED");
-}
-
 std::any PlanPrinterVisitor::visitStructSelect(
     const ::substrait::proto::Expression_MaskExpression_StructSelect&
         structure) {
@@ -938,13 +944,6 @@ std::any PlanPrinterVisitor::visitAggregateFunction(
         text << "UNKNOWN_AGGREGATE_FUNCTION_ARGUMENT_TYPE";
         break;
     }
-    hasPreviousText = true;
-  }
-  for (const auto& arg : function.args()) {
-    if (hasPreviousText) {
-      text << ", ";
-    }
-    text << ANY_CAST(std::string, visitExpression(arg));
     hasPreviousText = true;
   }
   text << ")";
@@ -1071,10 +1070,39 @@ std::any PlanPrinterVisitor::visitFilterRelation(
 std::any PlanPrinterVisitor::visitFetchRelation(
     const ::substrait::proto::FetchRel& relation) {
   std::stringstream text;
-  if (relation.offset() != 0) {
-    text << "  offset " << std::to_string(relation.offset()) << ";\n";
+  auto literalValue = [&](const ::substrait::proto::Expression& expr)
+      -> std::optional<int64_t> {
+    if (expr.has_literal()) {
+      switch (expr.literal().literal_type_case()) {
+        case ::substrait::proto::Expression_Literal::kI8:
+          return expr.literal().i8();
+        case ::substrait::proto::Expression_Literal::kI16:
+          return expr.literal().i16();
+        case ::substrait::proto::Expression_Literal::kI32:
+          return expr.literal().i32();
+        case ::substrait::proto::Expression_Literal::kI64:
+          return expr.literal().i64();
+        default:
+          break;
+      }
+    }
+    errorListener_->addError(
+        "Only integer literals are supported for offset and count: " +
+        expr.ShortDebugString());
+    return std::nullopt;
+  };
+  if (relation.has_offset_expr()) {
+    auto offset = literalValue(relation.offset_expr());
+    if (offset.has_value() && offset.value() != 0) {
+      text << "  offset " << std::to_string(offset.value()) << ";\n";
+    }
   }
-  text << "  count " << std::to_string(relation.count()) << ";\n";
+  if (relation.has_count_expr()) {
+    auto count = literalValue(relation.count_expr());
+    if (count.has_value()) {
+      text << "  count " << std::to_string(count.value()) << ";\n";
+    }
+  }
   return text.str();
 }
 
@@ -1082,8 +1110,17 @@ std::any PlanPrinterVisitor::visitAggregateRelation(
     const ::substrait::proto::AggregateRel& relation) {
   std::stringstream text;
   for (const auto& group : relation.groupings()) {
-    for (const auto& expr : group.grouping_expressions()) {
-      text << "  grouping " << ANY_CAST(std::string, visitExpression(expr))
+    for (const auto& reference : group.expression_references()) {
+      if (reference >=
+          static_cast<uint32_t>(relation.grouping_expressions_size())) {
+        errorListener_->addError(
+            "Grouping referenced an expression that does not exist.");
+        continue;
+      }
+      text << "  grouping "
+           << ANY_CAST(
+                  std::string,
+                  visitExpression(relation.grouping_expressions(reference)))
            << ";\n";
     }
   }
@@ -1223,4 +1260,4 @@ std::any PlanPrinterVisitor::visitCrossRelation(
 } // namespace io::substrait::textplan
 
 #pragma clang diagnostic pop
-#pragma gcc diagnostic pop
+#pragma GCC diagnostic pop

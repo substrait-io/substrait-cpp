@@ -425,9 +425,9 @@ void outputExtensionSpacesToBinaryPlan(
 
     auto extensionData =
         ANY_CAST(std::shared_ptr<ExtensionSpaceData>, info.blob);
-    auto uri = plan->add_extension_uris();
-    uri->set_uri(info.name);
-    uri->set_extension_uri_anchor(extensionData->anchorReference);
+    auto uri = plan->add_extension_urns();
+    uri->set_urn(info.name);
+    uri->set_extension_urn_anchor(extensionData->anchorReference);
   }
 }
 
@@ -478,7 +478,7 @@ void outputFunctionsToBinaryPlan(
       func->set_name(functionData->name);
 
       if (spaceNames.find(space) != spaceNames.end()) {
-        func->set_extension_uri_reference(space);
+        func->set_extension_urn_reference(space);
       }
     }
   }
@@ -684,15 +684,13 @@ void SymbolTablePrinter::addInputsToRelation(
       } else {
         SUBSTRAIT_FAIL("Internal error:  Incorrect number of pipelines.");
       }
-      for (auto& grouping :
-           *relation->mutable_aggregate()->mutable_groupings()) {
-        for (auto& groupExpression : *grouping.mutable_grouping_expressions()) {
-          addInputsToExpression(
-              symbolTable,
-              relationData->subQueryPipelines,
-              &groupExpression,
-              &consumedPipelines);
-        }
+      for (auto& groupExpression :
+           *relation->mutable_aggregate()->mutable_grouping_expressions()) {
+        addInputsToExpression(
+            symbolTable,
+            relationData->subQueryPipelines,
+            &groupExpression,
+            &consumedPipelines);
       }
       for (auto& measure : *relation->mutable_aggregate()->mutable_measures()) {
         if (measure.has_measure()) {
@@ -985,7 +983,12 @@ void SymbolTablePrinter::addInputsToExpression(
     case ::substrait::proto::Expression::kNested:
       // TODO -- Implement nested expressions.
       break;
-    case ::substrait::proto::Expression::kEnum:
+    case ::substrait::proto::Expression::kDynamicParameter:
+    case ::substrait::proto::Expression::kLambda:
+    case ::substrait::proto::Expression::kLambdaInvocation:
+    case ::substrait::proto::Expression::kExecutionContextVariable:
+    case ::substrait::proto::Expression::kDetachedExpressionOrdinal:
+    case ::substrait::proto::Expression::kNamedLambdaReference:
       break;
     case ::substrait::proto::Expression::REX_TYPE_NOT_SET:
       return;

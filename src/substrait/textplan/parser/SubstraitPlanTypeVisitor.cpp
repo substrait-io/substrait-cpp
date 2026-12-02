@@ -76,13 +76,15 @@ std::any SubstraitPlanTypeVisitor::visitLiteral_complex_type(
       type.mutable_binary()->set_nullability(nullValue);
       break;
     case TypeKind::kTimestamp:
-      type.mutable_timestamp()->set_nullability(nullValue);
+      type.mutable_precision_timestamp()->set_precision(6);
+      type.mutable_precision_timestamp()->set_nullability(nullValue);
       break;
     case TypeKind::kDate:
       type.mutable_date()->set_nullability(nullValue);
       break;
     case TypeKind::kTime:
-      type.mutable_time()->set_nullability(nullValue);
+      type.mutable_precision_time()->set_precision(6);
+      type.mutable_precision_time()->set_nullability(nullValue);
       break;
     case TypeKind::kIntervalYear:
       type.mutable_interval_year()->set_nullability(nullValue);
@@ -91,7 +93,8 @@ std::any SubstraitPlanTypeVisitor::visitLiteral_complex_type(
       type.mutable_interval_day()->set_nullability(nullValue);
       break;
     case TypeKind::kTimestampTz:
-      type.mutable_timestamp_tz()->set_nullability(nullValue);
+      type.mutable_precision_timestamp_tz()->set_precision(6);
+      type.mutable_precision_timestamp_tz()->set_nullability(nullValue);
       break;
     case TypeKind::kUuid:
       type.mutable_uuid()->set_nullability(nullValue);

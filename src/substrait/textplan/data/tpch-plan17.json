@@ -1,54 +1,54 @@
 # select sum(l.l_extendedprice) / 7.0 as avg_yearly from "lineitem" l, "part" p where p.p_partkey = l.l_partkey and p.p_brand = 'Brand#13' and p.p_container = 'JUMBO CAN' and l.l_quantity < ( select 0.2 smoke.sh tpch_smoke.sh avg(l2.l_quantity) from "lineitem" l2 where l2.l_partkey = p.p_partkey )
 {
-  "extensionUris": [{
-    "extensionUriAnchor": 1,
-    "uri": "/functions_boolean.yaml"
+  "extensionUrns": [{
+    "extensionUrnAnchor": 1,
+    "urn": "/functions_boolean.yaml"
   }, {
-    "extensionUriAnchor": 3,
-    "uri": "/functions_arithmetic_decimal.yaml"
+    "extensionUrnAnchor": 3,
+    "urn": "/functions_arithmetic_decimal.yaml"
   }, {
-    "extensionUriAnchor": 2,
-    "uri": "/functions_comparison.yaml"
+    "extensionUrnAnchor": 2,
+    "urn": "/functions_comparison.yaml"
   }],
   "extensions": [{
     "extensionFunction": {
-      "extensionUriReference": 1,
+      "extensionUrnReference": 1,
       "functionAnchor": 0,
       "name": "and:bool"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 1,
       "name": "equal:any_any"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 2,
       "name": "lt:any_any"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 3,
       "name": "avg:dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 4,
       "name": "multiply:dec_dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 5,
       "name": "sum:dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 6,
       "name": "divide:dec_dec"
     }
@@ -276,7 +276,6 @@
                       "condition": {
                         "scalarFunction": {
                           "functionReference": 0,
-                          "args": [],
                           "outputType": {
                             "bool": {
                               "typeVariationReference": 0,
@@ -287,7 +286,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 1,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -326,7 +324,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 1,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -373,7 +370,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 1,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -420,7 +416,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 2,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -584,7 +579,6 @@
                                                         "condition": {
                                                           "scalarFunction": {
                                                             "functionReference": 1,
-                                                            "args": [],
                                                             "outputType": {
                                                               "bool": {
                                                                 "typeVariationReference": 0,
@@ -636,12 +630,11 @@
                                                   }
                                                 },
                                                 "groupings": [{
-                                                  "groupingExpressions": []
+                                                  "expressionReferences": []
                                                 }],
                                                 "measures": [{
                                                   "measure": {
                                                     "functionReference": 3,
-                                                    "args": [],
                                                     "sorts": [],
                                                     "phase": "AGGREGATION_PHASE_INITIAL_TO_RESULT",
                                                     "outputType": {
@@ -668,13 +661,13 @@
                                                     }],
                                                     "options": []
                                                   }
-                                                }]
+                                                }],
+                                                "groupingExpressions": []
                                               }
                                             },
                                             "expressions": [{
                                               "scalarFunction": {
                                                 "functionReference": 4,
-                                                "args": [],
                                                 "outputType": {
                                                   "decimal": {
                                                     "scale": 1,
@@ -740,12 +733,11 @@
                 }
               },
               "groupings": [{
-                "groupingExpressions": []
+                "expressionReferences": []
               }],
               "measures": [{
                 "measure": {
                   "functionReference": 5,
-                  "args": [],
                   "sorts": [],
                   "phase": "AGGREGATION_PHASE_INITIAL_TO_RESULT",
                   "outputType": {
@@ -772,13 +764,13 @@
                   }],
                   "options": []
                 }
-              }]
+              }],
+              "groupingExpressions": []
             }
           },
           "expressions": [{
             "scalarFunction": {
               "functionReference": 6,
-              "args": [],
               "outputType": {
                 "decimal": {
                   "scale": 0,

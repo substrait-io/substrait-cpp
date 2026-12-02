@@ -18,9 +18,9 @@ namespace io::substrait {
 namespace {
 
 const std::regex kIsJson(
-    R"(("extensionUris"|"extension_uris"|"extensions"|"relations"))");
+    R"(("extensionUrns"|"extension_urns"|"extensions"|"relations"))");
 const std::regex kIsProtoText(
-    R"((^|\n)((relations|extensions|extension_uris|expected_type_urls) \{))");
+    R"((^|\n)((relations|extensions|extension_urns|expected_type_urls) \{))");
 const std::regex kIsText(
     R"((^|\n) *(pipelines|[a-z]+ *relation|schema|source|extension_space) *)");
 

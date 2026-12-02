@@ -261,21 +261,21 @@ std::vector<TestCase> getTestCases() {
                     function subtract:i8 as subtract;
                   })")),
               AsBinaryPlan(EqualsProto<::substrait::proto::Plan>(
-                  R"(extension_uris {
-                    extension_uri_anchor: 1 uri: "blah.yaml"
+                  R"(extension_urns {
+                    extension_urn_anchor: 1 urn: "blah.yaml"
                   }
                   extensions {
                     extension_function {
-                      extension_uri_reference: 1 name: "add:i8" }
+                      extension_urn_reference: 1 name: "add:i8" }
                   }
                   extensions {
                     extension_function {
-                      extension_uri_reference: 1 function_anchor: 1
+                      extension_urn_reference: 1 function_anchor: 1
                       name: "subtract:i8" }
                   }
                   extensions {
                     extension_function {
-                      extension_uri_reference: 1 function_anchor: 2
+                      extension_urn_reference: 1 function_anchor: 2
                       name: "concat:str" }
                   }
                   relations { root { input { project {
@@ -585,21 +585,28 @@ std::vector<TestCase> getTestCases() {
           AsBinaryPlan(EqualsProto<::substrait::proto::Plan>(
               R"(relations { root { input { project {
                 common { direct { } }
-                expressions { literal { timestamp: 946684800 } }
-                expressions { literal { timestamp: 946684800 } }
+                expressions { literal { precision_timestamp {
+                  precision: 6 value: 946684800000000 } } }
+                expressions { literal { precision_timestamp {
+                  precision: 6 value: 946684800000000 } } }
                 expressions { literal { date: 18616 } }
-                expressions { literal { time: 48060000000 } }
-                expressions { literal { time: 48063000000 } }
-                expressions { literal { time: 48072012345 } }
+                expressions { literal { precision_time {
+                  precision: 6 value: 48060000000 } } }
+                expressions { literal { precision_time {
+                  precision: 6 value: 48063000000 } } }
+                expressions { literal { precision_time {
+                  precision: 6 value: 48072012345 } } }
                 expressions { literal {
                   interval_year_to_month { years: 5 months: 1 } } }
                 expressions { literal {
                   interval_year_to_month { years: 5 months: 1 } } }
                 expressions { literal {
                   interval_day_to_second {
-                    days: 4 seconds: 1 microseconds: 13 } } }
-                expressions { literal { timestamp_tz: 946706400 } }
-                expressions { literal { timestamp_tz: 946684800 } }
+                    days: 4 seconds: 1 precision: 6 subseconds: 13 } } }
+                expressions { literal { precision_timestamp_tz {
+                  precision: 6 value: 946706400000000 } } }
+                expressions { literal { precision_timestamp_tz {
+                  precision: 6 value: 946684800000000 } } }
               } } } })")),
       },
       {
@@ -615,17 +622,18 @@ std::vector<TestCase> getTestCases() {
           AsBinaryPlan(Partially(EqualsProto<::substrait::proto::Plan>(
               R"(relations { root { input { project {
                 expressions { literal { null: {
-                  timestamp { nullability: NULLABILITY_NULLABLE } } } }
+                  precision_timestamp {
+                    precision: 6 nullability: NULLABILITY_NULLABLE } } } }
                 expressions { literal { null: { date {
                   nullability: NULLABILITY_NULLABLE } } } }
-                expressions { literal { null: { time {
-                  nullability: NULLABILITY_NULLABLE } } } }
+                expressions { literal { null: { precision_time {
+                  precision: 6 nullability: NULLABILITY_NULLABLE } } } }
                 expressions { literal { null: { interval_year {
                   nullability: NULLABILITY_NULLABLE } } } }
                 expressions { literal { null: { interval_day {
                   nullability: NULLABILITY_NULLABLE } } } }
-                expressions { literal { null: { timestamp_tz {
-                  nullability: NULLABILITY_NULLABLE } } } }
+                expressions { literal { null: { precision_timestamp_tz {
+                  precision: 6 nullability: NULLABILITY_NULLABLE } } } }
               } } } })"))),
       },
       {

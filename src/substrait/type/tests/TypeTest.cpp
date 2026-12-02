@@ -260,6 +260,42 @@ TEST_F(TypeTest, decodeTest) {
         ASSERT_EQ(typePtr->signature(), "map<str,i32>");
       });
 
+  testDecode<ParameterizedFunc>(
+      "func<any1 -> any2>",
+      [](const std::shared_ptr<const ParameterizedFunc>& typePtr) {
+        ASSERT_EQ(typePtr->signature(), "func<any1->any2>");
+        ASSERT_EQ(typePtr->parameterTypes().size(), 1);
+        ASSERT_TRUE(typePtr->returnType()->isWildcard());
+      });
+
+  testDecode<ParameterizedFunc>(
+      "func<list<any1> -> boolean?>",
+      [](const std::shared_ptr<const ParameterizedFunc>& typePtr) {
+        ASSERT_EQ(typePtr->signature(), "func<list<any1>->bool>");
+        ASSERT_TRUE(typePtr->returnType()->nullable());
+      });
+
+  testDecode<ParameterizedFunc>(
+      "func<(any1, any2) -> func<any1 -> any3>>",
+      [](const std::shared_ptr<const ParameterizedFunc>& typePtr) {
+        ASSERT_EQ(typePtr->signature(), "func<(any1,any2)->func<any1->any3>>");
+        ASSERT_EQ(typePtr->parameterTypes().size(), 2);
+      });
+
+  testDecode<Func, false>(
+      "func<i32 -> boolean>", [](const std::shared_ptr<const Func>& typePtr) {
+        ASSERT_EQ(typePtr->signature(), "func<i32->bool>");
+      });
+
+  ASSERT_TRUE(
+      ParameterizedType::decode("func<any1 -> any2>")
+          ->isMatch(ParameterizedType::decode("func<i32 -> str>", false)));
+  ASSERT_FALSE(
+      ParameterizedType::decode("func<any1 -> any2>")
+          ->isMatch(
+              ParameterizedType::decode("func<(i32, i32) -> str>", false)));
+  ASSERT_ANY_THROW(ParameterizedType::decode("func<any1>"));
+
   testDecode<StringLiteral>(
       "any1", [](const std::shared_ptr<const StringLiteral>& typePtr) {
         ASSERT_EQ(typePtr->signature(), "any1");

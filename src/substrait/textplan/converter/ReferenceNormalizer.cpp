@@ -24,7 +24,7 @@ bool compareExtensionFunctions(
         // extension.
         !decl.has_extension_function(),
         // Next sort by space.
-        decl.extension_function().extension_uri_reference(),
+        decl.extension_function().extension_urn_reference(),
         // Finally sort by name within a space.
         std::string_view{decl.extension_function().name()});
   };
@@ -268,28 +268,28 @@ void ReferenceNormalizer::normalizeSpaces(::substrait::proto::Plan* plan) {
 
   // Reorder the extension spaces and remember what we changed.
   std::sort(
-      plan->mutable_extension_uris()->begin(),
-      plan->mutable_extension_uris()->end(),
-      [](const ::substrait::proto::extensions::SimpleExtensionURI& a,
-         const ::substrait::proto::extensions::SimpleExtensionURI& b) {
-        return a.uri() < b.uri();
+      plan->mutable_extension_urns()->begin(),
+      plan->mutable_extension_urns()->end(),
+      [](const ::substrait::proto::extensions::SimpleExtensionURN& a,
+         const ::substrait::proto::extensions::SimpleExtensionURN& b) {
+        return a.urn() < b.urn();
       });
 
   // Now renumber the spaces.
   uint32_t uriNum = 0;
-  for (auto& extensionUri : *plan->mutable_extension_uris()) {
-    extensionSpaceReferenceMapping[extensionUri.extension_uri_anchor()] =
+  for (auto& extensionUri : *plan->mutable_extension_urns()) {
+    extensionSpaceReferenceMapping[extensionUri.extension_urn_anchor()] =
         ++uriNum;
-    extensionUri.set_extension_uri_anchor(uriNum);
+    extensionUri.set_extension_urn_anchor(uriNum);
   }
 
   // Apply the space numbering changes to the functions.
   for (auto& function : *plan->mutable_extensions()) {
     if (function.has_extension_function()) {
       auto newSpace = extensionSpaceReferenceMapping.find(
-          function.extension_function().extension_uri_reference());
+          function.extension_function().extension_urn_reference());
       if (newSpace != extensionSpaceReferenceMapping.end()) {
-        function.mutable_extension_function()->set_extension_uri_reference(
+        function.mutable_extension_function()->set_extension_urn_reference(
             newSpace->second);
       }
     }
