@@ -89,10 +89,9 @@ class InitialPlanProtoVisitor : public BasePlanProtoVisitor {
     }
   };
 
-  void addGroupingToRelation(
+  void addGroupingsToRelation(
       const std::shared_ptr<RelationData>& relationData,
-      const ::substrait::proto::AggregateRel& aggregate,
-      const ::substrait::proto::AggregateRel_Grouping& grouping);
+      const ::substrait::proto::AggregateRel& aggregate);
 
   std::shared_ptr<SymbolTable> symbolTable_;
   std::shared_ptr<SubstraitErrorListener> errorListener_;

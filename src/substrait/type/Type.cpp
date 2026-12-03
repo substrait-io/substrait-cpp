@@ -98,12 +98,20 @@ decodeFunc(std::string_view inner, bool isParameterized, bool nullable) {
   std::vector<TypePtr> types;
   types.reserve(parameterTypes.size());
   for (const auto& parameterType : parameterTypes) {
-    types.emplace_back(std::dynamic_pointer_cast<const Type>(parameterType));
+    auto type = std::dynamic_pointer_cast<const Type>(parameterType);
+    if (!type) {
+      SUBSTRAIT_FAIL(
+          "Concrete func parameter must be a concrete type: func<{}>", inner);
+    }
+    types.emplace_back(std::move(type));
+  }
+  auto concreteReturnType = std::dynamic_pointer_cast<const Type>(returnType);
+  if (!concreteReturnType) {
+    SUBSTRAIT_FAIL(
+        "Concrete func return type must be a concrete type: func<{}>", inner);
   }
   return std::make_shared<Func>(
-      std::move(types),
-      std::dynamic_pointer_cast<const Type>(returnType),
-      nullable);
+      std::move(types), std::move(concreteReturnType), nullable);
 }
 
 template <TypeKind Kind>
@@ -331,9 +339,8 @@ ParameterizedTypePtr ParameterizedType::decode(
     bool nullable =
         leftAngleBracketPos > 1 && matchingType[leftAngleBracketPos - 1] == '?';
     const auto& rightAngleBracketPos = rawType.rfind('>');
-    const auto& baseTypePos = nullable
-        ? std::min(leftAngleBracketPos, questionMaskPos)
-        : leftAngleBracketPos;
+    const auto& baseTypePos =
+        nullable ? leftAngleBracketPos - 1 : leftAngleBracketPos;
 
     const auto& baseType = matchingType.substr(0, baseTypePos);
 

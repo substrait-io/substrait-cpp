@@ -82,15 +82,28 @@ std::string visitEnumArgument(const std::string& str) {
 }
 
 // Converts the subseconds of an interval (expressed at the interval's
-// precision) into microseconds.
-int64_t intervalSubsecondsToMicroseconds(
+// precision) into microseconds.  Returns nullopt if the precision is out of
+// range or the conversion would overflow or discard a nonzero remainder.
+std::optional<int64_t> intervalSubsecondsToMicroseconds(
     const ::substrait::proto::Expression_Literal_IntervalDayToSecond&
         interval) {
+  constexpr int32_t kMaxPrecision = 9;
+  constexpr int32_t kMicrosecondPrecision = 6;
+  const int32_t precision = interval.precision();
+  if (precision < 0 || precision > kMaxPrecision) {
+    return std::nullopt;
+  }
   int64_t value = interval.subseconds();
-  for (int precision = interval.precision(); precision < 6; ++precision) {
+  for (int32_t p = precision; p < kMicrosecondPrecision; ++p) {
+    if (value > INT64_MAX / 10 || value < INT64_MIN / 10) {
+      return std::nullopt;
+    }
     value *= 10;
   }
-  for (int precision = interval.precision(); precision > 6; --precision) {
+  for (int32_t p = precision; p > kMicrosecondPrecision; --p) {
+    if (value % 10 != 0) {
+      return std::nullopt;
+    }
     value /= 10;
   }
   return value;
@@ -646,11 +659,18 @@ std::any PlanPrinterVisitor::visitLiteral(
       break;
     }
     case ::substrait::proto::Expression_Literal::kIntervalDayToSecond: {
+      auto microseconds =
+          intervalSubsecondsToMicroseconds(literal.interval_day_to_second());
+      if (!microseconds.has_value()) {
+        errorListener_->addError(
+            "Interval subseconds cannot be represented exactly in "
+            "microseconds: " +
+            literal.ShortDebugString());
+        return std::string("UNSUPPORTED_LITERAL_TYPE");
+      }
       text << "{" << literal.interval_day_to_second().days() << "_days"
            << ", " << literal.interval_day_to_second().seconds() << "_seconds"
-           << ", "
-           << intervalSubsecondsToMicroseconds(literal.interval_day_to_second())
-           << "_microseconds"
+           << ", " << microseconds.value() << "_microseconds"
            << "}_interval_day"; // TODO - Change spec to better name.
       break;
     }

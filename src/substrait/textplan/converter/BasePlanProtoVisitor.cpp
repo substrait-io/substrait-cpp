@@ -823,6 +823,12 @@ std::any BasePlanProtoVisitor::visitFetchRelation(
   if (relation.has_common()) {
     visitRelationCommon(relation.common());
   }
+  if (relation.has_offset_expr()) {
+    visitExpression(relation.offset_expr());
+  }
+  if (relation.has_count_expr()) {
+    visitExpression(relation.count_expr());
+  }
   if (relation.has_advanced_extension()) {
     visitAdvancedExtension(relation.advanced_extension());
   };

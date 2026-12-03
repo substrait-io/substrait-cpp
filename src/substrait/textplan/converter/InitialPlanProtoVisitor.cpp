@@ -495,9 +495,7 @@ void InitialPlanProtoVisitor::updateLocalSchema(
       break;
     case ::substrait::proto::Rel::RelTypeCase::kAggregate:
       addFieldsToRelation(relationData, relation.aggregate().input());
-      for (const auto& grouping : relation.aggregate().groupings()) {
-        addGroupingToRelation(relationData, relation.aggregate(), grouping);
-      }
+      addGroupingsToRelation(relationData, relation.aggregate());
       for (const auto& measure : internalRelation.aggregate().measures()) {
         auto uniqueName = symbolTable_->getUniqueName("measurename");
         auto symbol = symbolTable_->defineSymbol(
@@ -554,9 +552,10 @@ void InitialPlanProtoVisitor::updateLocalSchema(
               }
             }
             if (field->alias.empty()) {
-              relationData->seenFieldReferenceNames.insert(std::make_pair(
-                  field->name,
-                  relationData->generatedFieldReferences.size() - 1));
+              relationData->seenFieldReferenceNames.insert(
+                  std::make_pair(
+                      field->name,
+                      relationData->generatedFieldReferences.size() - 1));
             }
           } else {
             ::substrait::proto::Rel sanitizedRelation = *currentRelationScope_;
@@ -675,22 +674,14 @@ void InitialPlanProtoVisitor::updateLocalSchema(
   }
 }
 
-void InitialPlanProtoVisitor::addGroupingToRelation(
+void InitialPlanProtoVisitor::addGroupingsToRelation(
     const std::shared_ptr<RelationData>& relationData,
-    const ::substrait::proto::AggregateRel& aggregate,
-    const ::substrait::proto::AggregateRel_Grouping& grouping) {
-  for (const auto& reference : grouping.expression_references()) {
-    if (reference >=
-        static_cast<uint32_t>(aggregate.grouping_expressions_size())) {
-      errorListener_->addError(
-          "Grouping referenced an expression that does not exist.");
-      continue;
-    }
-    const auto& expr = aggregate.grouping_expressions(reference);
+    const ::substrait::proto::AggregateRel& aggregate) {
+  // Output columns follow the order of grouping_expressions, each emitted once.
+  for (const auto& expr : aggregate.grouping_expressions()) {
     // TODO -- Add support for groupings made up of complicated expressions.
     if (expr.has_selection()) {
       auto mapping = expr.selection().direct_reference().struct_field().field();
-      // TODO -- Figure out if we need to not add fields we've already seen.
       if (mapping >= relationData->fieldReferences.size()) {
         errorListener_->addError(
             "Grouping attempted to use a field reference not in the input field mapping.");
@@ -698,6 +689,15 @@ void InitialPlanProtoVisitor::addGroupingToRelation(
       }
       relationData->generatedFieldReferences.push_back(
           relationData->fieldReferences[mapping]);
+    }
+  }
+  for (const auto& grouping : aggregate.groupings()) {
+    for (const auto& reference : grouping.expression_references()) {
+      if (reference >=
+          static_cast<uint32_t>(aggregate.grouping_expressions_size())) {
+        errorListener_->addError(
+            "Grouping referenced an expression that does not exist.");
+      }
     }
   }
 }

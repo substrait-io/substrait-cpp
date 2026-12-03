@@ -133,6 +133,15 @@ void normalizeFunctionsForRelation(
           relation->mutable_read()->mutable_best_effort_filter(),
           functionReferenceMapping);
     }
+    if (relation->read().has_virtual_table()) {
+      for (auto& row : *relation->mutable_read()
+                            ->mutable_virtual_table()
+                            ->mutable_expressions()) {
+        for (auto& field : *row.mutable_fields()) {
+          normalizeFunctionsForExpression(&field, functionReferenceMapping);
+        }
+      }
+    }
   } else if (relation->has_filter()) {
     normalizeFunctionsForRelation(
         relation->mutable_filter()->mutable_input(), functionReferenceMapping);

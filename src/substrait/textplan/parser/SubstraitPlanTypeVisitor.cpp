@@ -90,6 +90,7 @@ std::any SubstraitPlanTypeVisitor::visitLiteral_complex_type(
       type.mutable_interval_year()->set_nullability(nullValue);
       break;
     case TypeKind::kIntervalDay:
+      type.mutable_interval_day()->set_precision(6);
       type.mutable_interval_day()->set_nullability(nullValue);
       break;
     case TypeKind::kTimestampTz:

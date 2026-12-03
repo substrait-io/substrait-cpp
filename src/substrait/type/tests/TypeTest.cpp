@@ -276,6 +276,13 @@ TEST_F(TypeTest, decodeTest) {
       });
 
   testDecode<ParameterizedFunc>(
+      "func?<i32 -> boolean?>",
+      [](const std::shared_ptr<const ParameterizedFunc>& typePtr) {
+        ASSERT_TRUE(typePtr->nullable());
+        ASSERT_TRUE(typePtr->returnType()->nullable());
+      });
+
+  testDecode<ParameterizedFunc>(
       "func<(any1, any2) -> func<any1 -> any3>>",
       [](const std::shared_ptr<const ParameterizedFunc>& typePtr) {
         ASSERT_EQ(typePtr->signature(), "func<(any1,any2)->func<any1->any3>>");

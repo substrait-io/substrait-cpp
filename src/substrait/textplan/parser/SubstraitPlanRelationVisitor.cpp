@@ -125,6 +125,7 @@ void setNullable(::substrait::proto::Type* type) {
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
     case ::substrait::proto::Type::kIntervalDay:
+      type->mutable_interval_day()->set_precision(6);
       type->mutable_interval_day()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
