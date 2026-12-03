@@ -87,7 +87,6 @@ class PlanPrinterVisitor : public BasePlanProtoVisitor {
   std::any visitCast(const ::substrait::proto::Expression::Cast& cast) override;
   std::any visitNested(
       const ::substrait::proto::Expression_Nested& structure) override;
-  std::any visitEnum(const ::substrait::proto::Expression_Enum& value) override;
   std::any visitStructSelect(
       const ::substrait::proto::Expression_MaskExpression_StructSelect&
           structure) override;

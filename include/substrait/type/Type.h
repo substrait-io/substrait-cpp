@@ -34,6 +34,7 @@ enum class TypeKind : int8_t {
   kStruct = 21,
   kList = 22,
   kMap = 23,
+  kFunc = 24,
   kKindNotSet = 0,
 };
 
@@ -176,6 +177,12 @@ template <>
 struct TypeTraits<TypeKind::kMap> {
   static constexpr const char* kSignature = "map";
   static constexpr const char* kTypeString = "map";
+};
+
+template <>
+struct TypeTraits<TypeKind::kFunc> {
+  static constexpr const char* kSignature = "func";
+  static constexpr const char* kTypeString = "func";
 };
 
 class ParameterizedType {
@@ -399,6 +406,32 @@ class Map : public TypeBase<TypeKind::kMap> {
  private:
   const TypePtr keyType_;
   const TypePtr valueType_;
+};
+
+/// A lambda type such as func<i32 -> boolean> or func<(i32, i32) -> i32>.
+class Func : public TypeBase<TypeKind::kFunc> {
+ public:
+  Func(std::vector<TypePtr> parameterTypes, TypePtr returnType, bool nullable)
+      : TypeBase<TypeKind::kFunc>(nullable),
+        parameterTypes_(std::move(parameterTypes)),
+        returnType_(std::move(returnType)) {}
+
+  [[nodiscard]] const std::vector<TypePtr>& parameterTypes() const {
+    return parameterTypes_;
+  }
+
+  [[nodiscard]] const TypePtr& returnType() const {
+    return returnType_;
+  }
+
+  [[nodiscard]] std::string signature() const override;
+
+  [[nodiscard]] bool isMatch(
+      const std::shared_ptr<const ParameterizedType>& type) const override;
+
+ private:
+  const std::vector<TypePtr> parameterTypes_;
+  const TypePtr returnType_;
 };
 
 class ParameterizedTypeBase : public ParameterizedType {
@@ -630,6 +663,39 @@ class ParameterizedMap : public ParameterizedTypeBase {
  private:
   const ParameterizedTypePtr keyType_;
   const ParameterizedTypePtr valueType_;
+};
+
+class ParameterizedFunc : public ParameterizedTypeBase {
+ public:
+  ParameterizedFunc(
+      std::vector<ParameterizedTypePtr> parameterTypes,
+      ParameterizedTypePtr returnType,
+      bool nullable = false)
+      : ParameterizedTypeBase(nullable),
+        parameterTypes_(std::move(parameterTypes)),
+        returnType_(std::move(returnType)) {}
+
+  [[nodiscard]] const std::vector<ParameterizedTypePtr>& parameterTypes()
+      const {
+    return parameterTypes_;
+  }
+
+  [[nodiscard]] const ParameterizedTypePtr& returnType() const {
+    return returnType_;
+  }
+
+  [[nodiscard]] TypeKind kind() const override {
+    return TypeKind::kFunc;
+  }
+
+  [[nodiscard]] std::string signature() const override;
+
+  [[nodiscard]] bool isMatch(
+      const std::shared_ptr<const ParameterizedType>& type) const override;
+
+ private:
+  const std::vector<ParameterizedTypePtr> parameterTypes_;
+  const ParameterizedTypePtr returnType_;
 };
 
 std::shared_ptr<const ScalarType<TypeKind::kBool>> boolean();

@@ -1,57 +1,57 @@
 # select p.p_brand, p.p_type, p.p_size, count(distinct ps.ps_suppkey) as supplier_cnt from "partsupp" ps, "part" p where p.p_partkey = ps.ps_partkey and p.p_brand <> 'Brand#21' and p.p_type not like 'MEDIUM PLATED%' and p.p_size in (38, 2, 8, 31, 44, 5, 14, 24) and ps.ps_suppkey not in ( select s.s_suppkey from "supplier" s where s.s_comment like '%Customer%Complaints%' ) group by p.p_brand, p.p_type, p.p_size order by supplier_cnt desc, p.p_brand, p.p_type, p.p_size
 {
-  "extensionUris": [{
-    "extensionUriAnchor": 4,
-    "uri": "/functions_aggregate_generic.yaml"
+  "extensionUrns": [{
+    "extensionUrnAnchor": 4,
+    "urn": "/functions_aggregate_generic.yaml"
   }, {
-    "extensionUriAnchor": 1,
-    "uri": "/functions_boolean.yaml"
+    "extensionUrnAnchor": 1,
+    "urn": "/functions_boolean.yaml"
   }, {
-    "extensionUriAnchor": 3,
-    "uri": "/functions_string.yaml"
+    "extensionUrnAnchor": 3,
+    "urn": "/functions_string.yaml"
   }, {
-    "extensionUriAnchor": 2,
-    "uri": "/functions_comparison.yaml"
+    "extensionUrnAnchor": 2,
+    "urn": "/functions_comparison.yaml"
   }],
   "extensions": [{
     "extensionFunction": {
-      "extensionUriReference": 1,
+      "extensionUrnReference": 1,
       "functionAnchor": 0,
       "name": "and:bool"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 1,
       "name": "equal:any_any"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 2,
       "name": "not_equal:any_any"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 1,
+      "extensionUrnReference": 1,
       "functionAnchor": 3,
       "name": "not:bool"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 4,
       "name": "like:vchar_vchar"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 1,
+      "extensionUrnReference": 1,
       "functionAnchor": 5,
       "name": "or:bool"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 4,
+      "extensionUrnReference": 4,
       "functionAnchor": 6,
       "name": "count:any"
     }
@@ -213,7 +213,6 @@
                       "condition": {
                         "scalarFunction": {
                           "functionReference": 0,
-                          "args": [],
                           "outputType": {
                             "bool": {
                               "typeVariationReference": 0,
@@ -224,7 +223,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 1,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -263,7 +261,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 2,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -310,7 +307,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 3,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -321,7 +317,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 4,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -372,7 +367,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 5,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -383,7 +377,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -418,7 +411,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -453,7 +445,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -488,7 +479,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -523,7 +513,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -558,7 +547,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -593,7 +581,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -628,7 +615,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 1,
-                                      "args": [],
                                       "outputType": {
                                         "bool": {
                                           "typeVariationReference": 0,
@@ -667,7 +653,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 3,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -773,7 +758,6 @@
                                                     "condition": {
                                                       "scalarFunction": {
                                                         "functionReference": 4,
-                                                        "args": [],
                                                         "outputType": {
                                                           "bool": {
                                                             "typeVariationReference": 0,
@@ -891,42 +875,11 @@
                 }
               },
               "groupings": [{
-                "groupingExpressions": [{
-                  "selection": {
-                    "directReference": {
-                      "structField": {
-                        "field": 0
-                      }
-                    },
-                    "rootReference": {
-                    }
-                  }
-                }, {
-                  "selection": {
-                    "directReference": {
-                      "structField": {
-                        "field": 1
-                      }
-                    },
-                    "rootReference": {
-                    }
-                  }
-                }, {
-                  "selection": {
-                    "directReference": {
-                      "structField": {
-                        "field": 2
-                      }
-                    },
-                    "rootReference": {
-                    }
-                  }
-                }]
+                "expressionReferences": [0, 1, 2]
               }],
               "measures": [{
                 "measure": {
                   "functionReference": 6,
-                  "args": [],
                   "sorts": [],
                   "phase": "AGGREGATION_PHASE_INITIAL_TO_RESULT",
                   "outputType": {
@@ -950,6 +903,37 @@
                     }
                   }],
                   "options": []
+                }
+              }],
+              "groupingExpressions": [{
+                "selection": {
+                  "directReference": {
+                    "structField": {
+                      "field": 0
+                    }
+                  },
+                  "rootReference": {
+                  }
+                }
+              }, {
+                "selection": {
+                  "directReference": {
+                    "structField": {
+                      "field": 1
+                    }
+                  },
+                  "rootReference": {
+                  }
+                }
+              }, {
+                "selection": {
+                  "directReference": {
+                    "structField": {
+                      "field": 2
+                    }
+                  },
+                  "rootReference": {
+                  }
                 }
               }]
             }

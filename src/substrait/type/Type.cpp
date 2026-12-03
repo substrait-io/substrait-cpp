@@ -19,12 +19,19 @@ namespace io::substrait {
 
 namespace {
 
+bool isArrow(std::string_view str, size_t pos) {
+  return str[pos] == '-' && pos + 1 < str.size() && str[pos + 1] == '>';
+}
+
 size_t findNextComma(std::string_view str, size_t start) {
   int cnt = 0;
   for (auto i = start; i < str.size(); i++) {
-    if (str[i] == '<') {
+    if (isArrow(str, i)) {
+      // The '>' of a lambda arrow does not close an angle bracket.
+      i++;
+    } else if (str[i] == '<' || str[i] == '(') {
       cnt++;
-    } else if (str[i] == '>') {
+    } else if (str[i] == '>' || str[i] == ')') {
       cnt--;
     } else if (cnt == 0 && str[i] == ',') {
       return i;
@@ -32,6 +39,79 @@ size_t findNextComma(std::string_view str, size_t start) {
   }
 
   return std::string::npos;
+}
+
+/// Finds the lambda arrow that is not nested inside brackets.
+size_t findTopLevelArrow(std::string_view str) {
+  int cnt = 0;
+  for (size_t i = 0; i < str.size(); i++) {
+    if (isArrow(str, i)) {
+      if (cnt == 0) {
+        return i;
+      }
+      i++;
+    } else if (str[i] == '<' || str[i] == '(') {
+      cnt++;
+    } else if (str[i] == '>' || str[i] == ')') {
+      cnt--;
+    }
+  }
+  return std::string::npos;
+}
+
+/// Decodes the inside of func<...>, e.g. "any1 -> any2" or "(i32, i32) -> i32".
+ParameterizedTypePtr
+decodeFunc(std::string_view inner, bool isParameterized, bool nullable) {
+  const auto arrowPos = findTopLevelArrow(inner);
+  if (arrowPos == std::string::npos) {
+    SUBSTRAIT_FAIL("Lambda type is missing '->': func<{}>", inner);
+  }
+  auto params = common::StringUtils::trim(inner.substr(0, arrowPos));
+  auto returnToken = common::StringUtils::trim(inner.substr(arrowPos + 2));
+
+  std::vector<ParameterizedTypePtr> parameterTypes;
+  if (!params.empty() && params.front() == '(' && params.back() == ')') {
+    params = common::StringUtils::trim(params.substr(1, params.size() - 2));
+  }
+  if (!params.empty()) {
+    size_t prevPos = 0;
+    auto commaPos = findNextComma(params, prevPos);
+    while (commaPos != std::string::npos) {
+      parameterTypes.emplace_back(
+          ParameterizedType::decode(
+              std::string(params.substr(prevPos, commaPos - prevPos)),
+              isParameterized));
+      prevPos = commaPos + 1;
+      commaPos = findNextComma(params, prevPos);
+    }
+    parameterTypes.emplace_back(
+        ParameterizedType::decode(
+            std::string(params.substr(prevPos)), isParameterized));
+  }
+  auto returnType =
+      ParameterizedType::decode(std::string(returnToken), isParameterized);
+
+  if (isParameterized) {
+    return std::make_shared<ParameterizedFunc>(
+        std::move(parameterTypes), std::move(returnType), nullable);
+  }
+  std::vector<TypePtr> types;
+  types.reserve(parameterTypes.size());
+  for (const auto& parameterType : parameterTypes) {
+    auto type = std::dynamic_pointer_cast<const Type>(parameterType);
+    if (!type) {
+      SUBSTRAIT_FAIL(
+          "Concrete func parameter must be a concrete type: func<{}>", inner);
+    }
+    types.emplace_back(std::move(type));
+  }
+  auto concreteReturnType = std::dynamic_pointer_cast<const Type>(returnType);
+  if (!concreteReturnType) {
+    SUBSTRAIT_FAIL(
+        "Concrete func return type must be a concrete type: func<{}>", inner);
+  }
+  return std::make_shared<Func>(
+      std::move(types), std::move(concreteReturnType), nullable);
 }
 
 template <TypeKind Kind>
@@ -259,11 +339,19 @@ ParameterizedTypePtr ParameterizedType::decode(
     bool nullable =
         leftAngleBracketPos > 1 && matchingType[leftAngleBracketPos - 1] == '?';
     const auto& rightAngleBracketPos = rawType.rfind('>');
-    const auto& baseTypePos = nullable
-        ? std::min(leftAngleBracketPos, questionMaskPos)
-        : leftAngleBracketPos;
+    const auto& baseTypePos =
+        nullable ? leftAngleBracketPos - 1 : leftAngleBracketPos;
 
     const auto& baseType = matchingType.substr(0, baseTypePos);
+
+    if (baseType == TypeTraits<TypeKind::kFunc>::kTypeString) {
+      return decodeFunc(
+          std::string_view(rawType).substr(
+              leftAngleBracketPos + 1,
+              rightAngleBracketPos - leftAngleBracketPos - 1),
+          isParameterized,
+          nullable);
+    }
 
     std::vector<ParameterizedTypePtr> nestedTypes;
     auto prevPos = leftAngleBracketPos + 1;
@@ -297,6 +385,15 @@ ParameterizedTypePtr ParameterizedType::decode(
     } else if (TypeTraits<TypeKind::kFixedBinary>::kTypeString == baseType) {
       return decodeType<TypeKind::kFixedBinary>(
           isParameterized, nullable, nestedTypes);
+    } else if (baseType == "precision_timestamp") {
+      // The precision parameter is not modelled; match on kind only.
+      return decodeType<TypeKind::kTimestamp>(nullable);
+    } else if (baseType == "precision_timestamp_tz") {
+      return decodeType<TypeKind::kTimestampTz>(nullable);
+    } else if (baseType == "precision_time") {
+      return decodeType<TypeKind::kTime>(nullable);
+    } else if (baseType == "interval_day") {
+      return decodeType<TypeKind::kIntervalDay>(nullable);
     } else {
       SUBSTRAIT_UNSUPPORTED("Unsupported type: " + rawType);
     }
@@ -566,6 +663,69 @@ bool ParameterizedMap::isMatch(
   if (auto mapType = std::dynamic_pointer_cast<const Map>(type)) {
     return keyType()->isMatch(mapType->keyType()) &&
         valueType()->isMatch(mapType->valueType()) && nullMatch(type);
+  }
+  return false;
+}
+
+std::string Func::signature() const {
+  std::stringstream sign;
+  sign << TypeTraits<TypeKind::kFunc>::kSignature << "<";
+  if (parameterTypes_.size() == 1) {
+    sign << parameterTypes_[0]->signature();
+  } else {
+    sign << "(";
+    for (size_t i = 0; i < parameterTypes_.size(); ++i) {
+      sign << (i == 0 ? "" : ",") << parameterTypes_[i]->signature();
+    }
+    sign << ")";
+  }
+  sign << "->" << returnType_->signature() << ">";
+  return sign.str();
+}
+
+bool Func::isMatch(const std::shared_ptr<const ParameterizedType>& type) const {
+  if (auto func = std::dynamic_pointer_cast<const Func>(type)) {
+    if (func->parameterTypes().size() != parameterTypes_.size()) {
+      return false;
+    }
+    for (size_t i = 0; i < parameterTypes_.size(); ++i) {
+      if (!parameterTypes_[i]->isMatch(func->parameterTypes()[i])) {
+        return false;
+      }
+    }
+    return returnType_->isMatch(func->returnType()) && nullMatch(type);
+  }
+  return false;
+}
+
+std::string ParameterizedFunc::signature() const {
+  std::stringstream sign;
+  sign << TypeTraits<TypeKind::kFunc>::kSignature << "<";
+  if (parameterTypes_.size() == 1) {
+    sign << parameterTypes_[0]->signature();
+  } else {
+    sign << "(";
+    for (size_t i = 0; i < parameterTypes_.size(); ++i) {
+      sign << (i == 0 ? "" : ",") << parameterTypes_[i]->signature();
+    }
+    sign << ")";
+  }
+  sign << "->" << returnType_->signature() << ">";
+  return sign.str();
+}
+
+bool ParameterizedFunc::isMatch(
+    const std::shared_ptr<const ParameterizedType>& type) const {
+  if (auto func = std::dynamic_pointer_cast<const Func>(type)) {
+    if (func->parameterTypes().size() != parameterTypes_.size()) {
+      return false;
+    }
+    for (size_t i = 0; i < parameterTypes_.size(); ++i) {
+      if (!parameterTypes_[i]->isMatch(func->parameterTypes()[i])) {
+        return false;
+      }
+    }
+    return returnType_->isMatch(func->returnType()) && nullMatch(type);
   }
   return false;
 }

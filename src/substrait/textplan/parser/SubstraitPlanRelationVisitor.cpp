@@ -38,6 +38,13 @@
 #include "substrait/textplan/SubstraitErrorListener.h"
 #include "substrait/textplan/SymbolTable.h"
 
+// The visitor should try and be tolerant of older plans.  This
+// requires calling deprecated APIs.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 namespace io::substrait::textplan {
 
 namespace {
@@ -101,16 +108,16 @@ void setNullable(::substrait::proto::Type* type) {
       type->mutable_binary()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
-    case ::substrait::proto::Type::kTimestamp:
-      type->mutable_timestamp()->set_nullability(
+    case ::substrait::proto::Type::kPrecisionTimestamp:
+      type->mutable_precision_timestamp()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
     case ::substrait::proto::Type::kDate:
       type->mutable_date()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
-    case ::substrait::proto::Type::kTime:
-      type->mutable_time()->set_nullability(
+    case ::substrait::proto::Type::kPrecisionTime:
+      type->mutable_precision_time()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
     case ::substrait::proto::Type::kIntervalYear:
@@ -118,11 +125,12 @@ void setNullable(::substrait::proto::Type* type) {
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
     case ::substrait::proto::Type::kIntervalDay:
+      type->mutable_interval_day()->set_precision(6);
       type->mutable_interval_day()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
-    case ::substrait::proto::Type::kTimestampTz:
-      type->mutable_timestamp_tz()->set_nullability(
+    case ::substrait::proto::Type::kPrecisionTimestampTz:
+      type->mutable_precision_timestamp_tz()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
     case ::substrait::proto::Type::kUuid:
@@ -161,7 +169,10 @@ void setNullable(::substrait::proto::Type* type) {
       type->mutable_user_defined()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_NULLABLE);
       break;
-    case ::substrait::proto::Type::kUserDefinedTypeReference:
+    case ::substrait::proto::Type::kIntervalCompound:
+    case ::substrait::proto::Type::kFunc:
+    case ::substrait::proto::Type::kUnbound:
+    case ::substrait::proto::Type::kAlias:
     case ::substrait::proto::Type::KIND_NOT_SET:
       // We are guaranteed to have a valid type so no need to emit an error.
       break;
@@ -696,9 +707,10 @@ std::any SubstraitPlanRelationVisitor::visitRelationGrouping(
         parentRelationData->relation.mutable_aggregate()->add_groupings();
       }
       // Always add new expressions to the first groupings group.
-      auto newExpr = parentRelationData->relation.mutable_aggregate()
-                         ->mutable_groupings(0)
-                         ->add_grouping_expressions();
+      auto* aggregate = parentRelationData->relation.mutable_aggregate();
+      aggregate->mutable_groupings(0)->add_expression_references(
+          aggregate->grouping_expressions_size());
+      auto newExpr = aggregate->add_grouping_expressions();
       *newExpr = ANY_CAST(::substrait::proto::Expression, result);
       if (newExpr->has_selection()) {
         newExpr->mutable_selection()->mutable_root_reference();
@@ -807,12 +819,23 @@ std::any SubstraitPlanRelationVisitor::visitRelationJoinType(
       joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_LEFT;
     } else if (text == "right") {
       joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_RIGHT;
-    } else if (text == "semi") {
-      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_SEMI;
-    } else if (text == "anti") {
-      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_ANTI;
-    } else if (text == "single") {
-      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_SINGLE;
+    } else if (text == "semi" || text == "leftsemi" || text == "left_semi") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_LEFT_SEMI;
+    } else if (text == "anti" || text == "leftanti" || text == "left_anti") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_LEFT_ANTI;
+    } else if (
+        text == "single" || text == "leftsingle" || text == "left_single") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_LEFT_SINGLE;
+    } else if (text == "rightsemi" || text == "right_semi") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_RIGHT_SEMI;
+    } else if (text == "rightanti" || text == "right_anti") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_RIGHT_ANTI;
+    } else if (text == "rightsingle" || text == "right_single") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_RIGHT_SINGLE;
+    } else if (text == "leftmark" || text == "left_mark") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_LEFT_MARK;
+    } else if (text == "rightmark" || text == "right_mark") {
+      joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_RIGHT_MARK;
     } else {
       joinType = ::substrait::proto::JoinRel_JoinType_JOIN_TYPE_UNSPECIFIED;
     }
@@ -1078,7 +1101,10 @@ std::any SubstraitPlanRelationVisitor::visitRelationCount(
       type.mutable_i64()->set_nullability(
           ::substrait::proto::Type_Nullability_NULLABILITY_REQUIRED);
       auto number = visitNumber(ctx->NUMBER(), type);
-      parentRelationData->relation.mutable_fetch()->set_count(number.i64());
+      parentRelationData->relation.mutable_fetch()
+          ->mutable_count_expr()
+          ->mutable_literal()
+          ->set_i64(number.i64());
       break;
     }
     default:
@@ -1361,16 +1387,16 @@ SubstraitPlanRelationVisitor::visitConstantWithType(
     literal = visitNumber(ctx->NUMBER(), literalType);
   } else if (ctx->STRING() != nullptr) {
     switch (literalType.kind_case()) {
-      case ::substrait::proto::Type::kTimestamp:
+      case ::substrait::proto::Type::kPrecisionTimestamp:
         literal = visitTimestamp(ctx);
         break;
-      case ::substrait::proto::Type::kTimestampTz:
+      case ::substrait::proto::Type::kPrecisionTimestampTz:
         literal = visitTimestampTz(ctx);
         break;
       case ::substrait::proto::Type::kDate:
         literal = visitDate(ctx);
         break;
-      case ::substrait::proto::Type::kTime:
+      case ::substrait::proto::Type::kPrecisionTime:
         literal = visitTime(ctx);
         break;
       default:
@@ -1555,10 +1581,10 @@ SubstraitPlanRelationVisitor::visitString(
       literal.set_uuid(modifiedStr);
       break;
     }
-    case ::substrait::proto::Type::kTimestampTz:
-    case ::substrait::proto::Type::kTimestamp:
+    case ::substrait::proto::Type::kPrecisionTimestampTz:
+    case ::substrait::proto::Type::kPrecisionTimestamp:
     case ::substrait::proto::Type::kDate:
-    case ::substrait::proto::Type::kTime:
+    case ::substrait::proto::Type::kPrecisionTime:
       literal.set_string(resultStr);
       break;
     case ::substrait::proto::Type::KIND_NOT_SET:
@@ -1850,7 +1876,8 @@ SubstraitPlanRelationVisitor::visitIntervalDay(
       s.struct_().fields(0).i32());
   literal.mutable_interval_day_to_second()->set_seconds(
       s.struct_().fields(1).i32());
-  literal.mutable_interval_day_to_second()->set_microseconds(
+  literal.mutable_interval_day_to_second()->set_precision(6);
+  literal.mutable_interval_day_to_second()->set_subseconds(
       s.struct_().fields(2).i32());
   return literal;
 }
@@ -1859,7 +1886,7 @@ SubstraitPlanRelationVisitor::visitIntervalDay(
 SubstraitPlanRelationVisitor::visitTimestamp(
     SubstraitPlanParser::ConstantContext* ctx) {
   ::substrait::proto::Type literalType;
-  literalType.mutable_timestamp();
+  literalType.mutable_precision_timestamp()->set_precision(6);
 
   auto s = visitString(ctx->STRING(), literalType);
 
@@ -1872,7 +1899,9 @@ SubstraitPlanRelationVisitor::visitTimestamp(
   }
 
   ::substrait::proto::Expression_Literal literal;
-  literal.set_timestamp(std::chrono::system_clock::to_time_t(timePoint));
+  literal.mutable_precision_timestamp()->set_precision(6);
+  literal.mutable_precision_timestamp()->set_value(
+      std::chrono::system_clock::to_time_t(timePoint) * 1000000);
   return literal;
 }
 
@@ -1880,7 +1909,7 @@ SubstraitPlanRelationVisitor::visitTimestamp(
 SubstraitPlanRelationVisitor::visitTimestampTz(
     SubstraitPlanParser::ConstantContext* ctx) {
   ::substrait::proto::Type literalType;
-  literalType.mutable_timestamp_tz();
+  literalType.mutable_precision_timestamp_tz()->set_precision(6);
 
   auto s = visitString(ctx->STRING(), literalType);
 
@@ -1898,7 +1927,9 @@ SubstraitPlanRelationVisitor::visitTimestampTz(
   ::substrait::proto::Expression_Literal literal;
   try {
     auto timePoint = date::locate_zone(tzName)->to_sys(localTimePoint);
-    literal.set_timestamp_tz(std::chrono::system_clock::to_time_t(timePoint));
+    literal.mutable_precision_timestamp_tz()->set_precision(6);
+    literal.mutable_precision_timestamp_tz()->set_value(
+        std::chrono::system_clock::to_time_t(timePoint) * 1000000);
   } catch (...) {
     errorListener_->addError(
         ctx->getStart(), "Failed to locate timezone in the TZ database.");
@@ -1930,7 +1961,7 @@ SubstraitPlanRelationVisitor::visitTimestampTz(
 ::substrait::proto::Expression_Literal SubstraitPlanRelationVisitor::visitTime(
     SubstraitPlanParser::ConstantContext* ctx) {
   ::substrait::proto::Type literalType;
-  literalType.mutable_time();
+  literalType.mutable_precision_time()->set_precision(6);
 
   auto s = visitString(ctx->STRING(), literalType);
 
@@ -1947,7 +1978,8 @@ SubstraitPlanRelationVisitor::visitTimestampTz(
   }
 
   ::substrait::proto::Expression_Literal literal;
-  literal.set_time(timeOfDay.count());
+  literal.mutable_precision_time()->set_precision(6);
+  literal.mutable_precision_time()->set_value(timeOfDay.count());
   return literal;
 }
 
@@ -2202,3 +2234,6 @@ bool SubstraitPlanRelationVisitor::hasSubquery(
 }
 
 } // namespace io::substrait::textplan
+
+#pragma clang diagnostic pop
+#pragma GCC diagnostic pop

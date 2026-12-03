@@ -1,63 +1,63 @@
 # select c.c_custkey, c.c_name, sum(l.l_extendedprice smoke.sh tpch_smoke.sh (1 - l.l_discount)) as revenue, c.c_acctbal, n.n_name, c.c_address, c.c_phone, c.c_comment from "customer" c, "orders" o, "lineitem" l, "nation" n where c.c_custkey = o.o_custkey and l.l_orderkey = o.o_orderkey and o.o_orderdate >= date '1994-03-01' and o.o_orderdate < date '1994-03-01' + interval '3' month and l.l_returnflag = 'R' and c.c_nationkey = n.n_nationkey group by c.c_custkey, c.c_name, c.c_acctbal, c.c_phone, n.n_name, c.c_address, c.c_comment order by revenue desc limit 20
 {
-  "extensionUris": [{
-    "extensionUriAnchor": 1,
-    "uri": "/functions_boolean.yaml"
+  "extensionUrns": [{
+    "extensionUrnAnchor": 1,
+    "urn": "/functions_boolean.yaml"
   }, {
-    "extensionUriAnchor": 4,
-    "uri": "/functions_arithmetic_decimal.yaml"
+    "extensionUrnAnchor": 4,
+    "urn": "/functions_arithmetic_decimal.yaml"
   }, {
-    "extensionUriAnchor": 3,
-    "uri": "/functions_datetime.yaml"
+    "extensionUrnAnchor": 3,
+    "urn": "/functions_datetime.yaml"
   }, {
-    "extensionUriAnchor": 2,
-    "uri": "/functions_comparison.yaml"
+    "extensionUrnAnchor": 2,
+    "urn": "/functions_comparison.yaml"
   }],
   "extensions": [{
     "extensionFunction": {
-      "extensionUriReference": 1,
+      "extensionUrnReference": 1,
       "functionAnchor": 0,
       "name": "and:bool"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 1,
       "name": "equal:any_any"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 2,
       "name": "gte:date_date"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 3,
       "name": "lt:date_date"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 4,
       "name": "add:date_year"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 4,
+      "extensionUrnReference": 4,
       "functionAnchor": 5,
       "name": "multiply:dec_dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 4,
+      "extensionUrnReference": 4,
       "functionAnchor": 6,
       "name": "subtract:dec_dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 4,
+      "extensionUrnReference": 4,
       "functionAnchor": 7,
       "name": "sum:dec"
     }
@@ -418,7 +418,6 @@
                               "condition": {
                                 "scalarFunction": {
                                   "functionReference": 0,
-                                  "args": [],
                                   "outputType": {
                                     "bool": {
                                       "typeVariationReference": 0,
@@ -429,7 +428,6 @@
                                     "value": {
                                       "scalarFunction": {
                                         "functionReference": 1,
-                                        "args": [],
                                         "outputType": {
                                           "bool": {
                                             "typeVariationReference": 0,
@@ -468,7 +466,6 @@
                                     "value": {
                                       "scalarFunction": {
                                         "functionReference": 1,
-                                        "args": [],
                                         "outputType": {
                                           "bool": {
                                             "typeVariationReference": 0,
@@ -507,7 +504,6 @@
                                     "value": {
                                       "scalarFunction": {
                                         "functionReference": 2,
-                                        "args": [],
                                         "outputType": {
                                           "bool": {
                                             "typeVariationReference": 0,
@@ -542,7 +538,6 @@
                                     "value": {
                                       "scalarFunction": {
                                         "functionReference": 3,
-                                        "args": [],
                                         "outputType": {
                                           "bool": {
                                             "typeVariationReference": 0,
@@ -565,7 +560,6 @@
                                           "value": {
                                             "scalarFunction": {
                                               "functionReference": 4,
-                                              "args": [],
                                               "outputType": {
                                                 "date": {
                                                   "typeVariationReference": 0,
@@ -603,7 +597,6 @@
                                     "value": {
                                       "scalarFunction": {
                                         "functionReference": 1,
-                                        "args": [],
                                         "outputType": {
                                           "bool": {
                                             "typeVariationReference": 0,
@@ -638,7 +631,6 @@
                                     "value": {
                                       "scalarFunction": {
                                         "functionReference": 1,
-                                        "args": [],
                                         "outputType": {
                                           "bool": {
                                             "typeVariationReference": 0,
@@ -752,7 +744,6 @@
                           }, {
                             "scalarFunction": {
                               "functionReference": 5,
-                              "args": [],
                               "outputType": {
                                 "decimal": {
                                   "scale": 0,
@@ -777,7 +768,6 @@
                                 "value": {
                                   "scalarFunction": {
                                     "functionReference": 6,
-                                    "args": [],
                                     "outputType": {
                                       "decimal": {
                                         "scale": 0,
@@ -830,82 +820,11 @@
                         }
                       },
                       "groupings": [{
-                        "groupingExpressions": [{
-                          "selection": {
-                            "directReference": {
-                              "structField": {
-                                "field": 0
-                              }
-                            },
-                            "rootReference": {
-                            }
-                          }
-                        }, {
-                          "selection": {
-                            "directReference": {
-                              "structField": {
-                                "field": 1
-                              }
-                            },
-                            "rootReference": {
-                            }
-                          }
-                        }, {
-                          "selection": {
-                            "directReference": {
-                              "structField": {
-                                "field": 2
-                              }
-                            },
-                            "rootReference": {
-                            }
-                          }
-                        }, {
-                          "selection": {
-                            "directReference": {
-                              "structField": {
-                                "field": 3
-                              }
-                            },
-                            "rootReference": {
-                            }
-                          }
-                        }, {
-                          "selection": {
-                            "directReference": {
-                              "structField": {
-                                "field": 4
-                              }
-                            },
-                            "rootReference": {
-                            }
-                          }
-                        }, {
-                          "selection": {
-                            "directReference": {
-                              "structField": {
-                                "field": 5
-                              }
-                            },
-                            "rootReference": {
-                            }
-                          }
-                        }, {
-                          "selection": {
-                            "directReference": {
-                              "structField": {
-                                "field": 6
-                              }
-                            },
-                            "rootReference": {
-                            }
-                          }
-                        }]
+                        "expressionReferences": [0, 1, 2, 3, 4, 5, 6]
                       }],
                       "measures": [{
                         "measure": {
                           "functionReference": 7,
-                          "args": [],
                           "sorts": [],
                           "phase": "AGGREGATION_PHASE_INITIAL_TO_RESULT",
                           "outputType": {
@@ -931,6 +850,77 @@
                             }
                           }],
                           "options": []
+                        }
+                      }],
+                      "groupingExpressions": [{
+                        "selection": {
+                          "directReference": {
+                            "structField": {
+                              "field": 0
+                            }
+                          },
+                          "rootReference": {
+                          }
+                        }
+                      }, {
+                        "selection": {
+                          "directReference": {
+                            "structField": {
+                              "field": 1
+                            }
+                          },
+                          "rootReference": {
+                          }
+                        }
+                      }, {
+                        "selection": {
+                          "directReference": {
+                            "structField": {
+                              "field": 2
+                            }
+                          },
+                          "rootReference": {
+                          }
+                        }
+                      }, {
+                        "selection": {
+                          "directReference": {
+                            "structField": {
+                              "field": 3
+                            }
+                          },
+                          "rootReference": {
+                          }
+                        }
+                      }, {
+                        "selection": {
+                          "directReference": {
+                            "structField": {
+                              "field": 4
+                            }
+                          },
+                          "rootReference": {
+                          }
+                        }
+                      }, {
+                        "selection": {
+                          "directReference": {
+                            "structField": {
+                              "field": 5
+                            }
+                          },
+                          "rootReference": {
+                          }
+                        }
+                      }, {
+                        "selection": {
+                          "directReference": {
+                            "structField": {
+                              "field": 6
+                            }
+                          },
+                          "rootReference": {
+                          }
                         }
                       }]
                     }
@@ -1034,8 +1024,11 @@
               }]
             }
           },
-          "offset": "0",
-          "count": "20"
+          "countExpr": {
+            "literal": {
+              "i64": "20"
+            }
+          }
         }
       },
       "names": ["C_CUSTKEY", "C_NAME", "REVENUE", "C_ACCTBAL", "N_NAME", "C_ADDRESS", "C_PHONE", "C_COMMENT"]

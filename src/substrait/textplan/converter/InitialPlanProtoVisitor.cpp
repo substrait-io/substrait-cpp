@@ -228,19 +228,19 @@ std::any InitialPlanProtoVisitor::visitExtension(
       std::nullopt,
       std::make_shared<FunctionData>(
           extension.extension_function().name(),
-          extension.extension_function().extension_uri_reference(),
+          extension.extension_function().extension_urn_reference(),
           extension.extension_function().function_anchor()));
   return std::nullopt;
 }
 
 std::any InitialPlanProtoVisitor::visitExtensionUri(
-    const ::substrait::proto::extensions::SimpleExtensionURI& uri) {
+    const ::substrait::proto::extensions::SimpleExtensionURN& uri) {
   symbolTable_->defineSymbol(
-      uri.uri(),
+      uri.urn(),
       PROTO_LOCATION(uri),
       SymbolType::kExtensionSpace,
       std::nullopt,
-      std::make_shared<ExtensionSpaceData>(uri.extension_uri_anchor()));
+      std::make_shared<ExtensionSpaceData>(uri.extension_urn_anchor()));
   return std::nullopt;
 }
 
@@ -495,9 +495,7 @@ void InitialPlanProtoVisitor::updateLocalSchema(
       break;
     case ::substrait::proto::Rel::RelTypeCase::kAggregate:
       addFieldsToRelation(relationData, relation.aggregate().input());
-      for (const auto& grouping : relation.aggregate().groupings()) {
-        addGroupingToRelation(relationData, grouping);
-      }
+      addGroupingsToRelation(relationData, relation.aggregate());
       for (const auto& measure : internalRelation.aggregate().measures()) {
         auto uniqueName = symbolTable_->getUniqueName("measurename");
         auto symbol = symbolTable_->defineSymbol(
@@ -554,9 +552,10 @@ void InitialPlanProtoVisitor::updateLocalSchema(
               }
             }
             if (field->alias.empty()) {
-              relationData->seenFieldReferenceNames.insert(std::make_pair(
-                  field->name,
-                  relationData->generatedFieldReferences.size() - 1));
+              relationData->seenFieldReferenceNames.insert(
+                  std::make_pair(
+                      field->name,
+                      relationData->generatedFieldReferences.size() - 1));
             }
           } else {
             ::substrait::proto::Rel sanitizedRelation = *currentRelationScope_;
@@ -675,14 +674,14 @@ void InitialPlanProtoVisitor::updateLocalSchema(
   }
 }
 
-void InitialPlanProtoVisitor::addGroupingToRelation(
+void InitialPlanProtoVisitor::addGroupingsToRelation(
     const std::shared_ptr<RelationData>& relationData,
-    const ::substrait::proto::AggregateRel_Grouping& grouping) {
-  for (const auto& expr : grouping.grouping_expressions()) {
+    const ::substrait::proto::AggregateRel& aggregate) {
+  // Output columns follow the order of grouping_expressions, each emitted once.
+  for (const auto& expr : aggregate.grouping_expressions()) {
     // TODO -- Add support for groupings made up of complicated expressions.
     if (expr.has_selection()) {
       auto mapping = expr.selection().direct_reference().struct_field().field();
-      // TODO -- Figure out if we need to not add fields we've already seen.
       if (mapping >= relationData->fieldReferences.size()) {
         errorListener_->addError(
             "Grouping attempted to use a field reference not in the input field mapping.");
@@ -690,6 +689,15 @@ void InitialPlanProtoVisitor::addGroupingToRelation(
       }
       relationData->generatedFieldReferences.push_back(
           relationData->fieldReferences[mapping]);
+    }
+  }
+  for (const auto& grouping : aggregate.groupings()) {
+    for (const auto& reference : grouping.expression_references()) {
+      if (reference >=
+          static_cast<uint32_t>(aggregate.grouping_expressions_size())) {
+        errorListener_->addError(
+            "Grouping referenced an expression that does not exist.");
+      }
     }
   }
 }

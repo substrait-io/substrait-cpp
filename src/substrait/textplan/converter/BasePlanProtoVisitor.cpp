@@ -157,12 +157,13 @@ std::any BasePlanProtoVisitor::visitType(const ::substrait::proto::Type& type) {
     case ::substrait::proto::Type::kFp64:
     case ::substrait::proto::Type::kString:
     case ::substrait::proto::Type::kBinary:
-    case ::substrait::proto::Type::kTimestamp:
+    case ::substrait::proto::Type::kPrecisionTimestamp:
     case ::substrait::proto::Type::kDate:
-    case ::substrait::proto::Type::kTime:
+    case ::substrait::proto::Type::kPrecisionTime:
     case ::substrait::proto::Type::kIntervalYear:
     case ::substrait::proto::Type::kIntervalDay:
-    case ::substrait::proto::Type::kTimestampTz:
+    case ::substrait::proto::Type::kIntervalCompound:
+    case ::substrait::proto::Type::kPrecisionTimestampTz:
     case ::substrait::proto::Type::kUuid:
     case ::substrait::proto::Type::kFixedChar:
     case ::substrait::proto::Type::kVarchar:
@@ -177,10 +178,9 @@ std::any BasePlanProtoVisitor::visitType(const ::substrait::proto::Type& type) {
       return visitTypeMap(type.map());
     case ::substrait::proto::Type::kUserDefined:
       return visitTypeUserDefined(type.user_defined());
-    case ::substrait::proto::Type::kUserDefinedTypeReference:
-      SUBSTRAIT_UNSUPPORTED(
-          "user_defined_type_reference was replaced by user_defined_type.  "
-          "Please update your plan version.");
+    case ::substrait::proto::Type::kFunc:
+    case ::substrait::proto::Type::kUnbound:
+    case ::substrait::proto::Type::kAlias:
     case ::substrait::proto::Type::KIND_NOT_SET:
       break;
   }
@@ -342,11 +342,12 @@ std::any BasePlanProtoVisitor::visitLiteral(
     case ::substrait::proto::Expression_Literal::kFp64:
     case ::substrait::proto::Expression_Literal::kString:
     case ::substrait::proto::Expression_Literal::kBinary:
-    case ::substrait::proto::Expression_Literal::kTimestamp:
+    case ::substrait::proto::Expression_Literal::kPrecisionTimestamp:
     case ::substrait::proto::Expression_Literal::kDate:
-    case ::substrait::proto::Expression_Literal::kTime:
+    case ::substrait::proto::Expression_Literal::kPrecisionTime:
     case ::substrait::proto::Expression_Literal::kIntervalYearToMonth:
     case ::substrait::proto::Expression_Literal::kIntervalDayToSecond:
+    case ::substrait::proto::Expression_Literal::kIntervalCompound:
     case ::substrait::proto::Expression_Literal::kFixedChar:
     case ::substrait::proto::Expression_Literal::kVarChar:
     case ::substrait::proto::Expression_Literal::kFixedBinary:
@@ -356,7 +357,7 @@ std::any BasePlanProtoVisitor::visitLiteral(
       return visitExpressionLiteralStruct(literal.struct_());
     case ::substrait::proto::Expression_Literal::kMap:
       return visitMap(literal.map());
-    case ::substrait::proto::Expression_Literal::kTimestampTz:
+    case ::substrait::proto::Expression_Literal::kPrecisionTimestampTz:
     case ::substrait::proto::Expression_Literal::kUuid:
       return std::nullopt;
     case ::substrait::proto::Expression_Literal::kNull:
@@ -387,9 +388,6 @@ std::any BasePlanProtoVisitor::visitScalarFunction(
   }
   if (function.has_output_type()) {
     visitType(function.output_type());
-  }
-  for (const auto& arg : function.args()) {
-    visitExpression(arg);
   }
   return std::nullopt;
 }
@@ -523,11 +521,6 @@ std::any BasePlanProtoVisitor::visitNested(
       std::to_string(structure.nested_type_case()));
 }
 
-std::any BasePlanProtoVisitor::visitEnum(
-    const ::substrait::proto::Expression_Enum& value) {
-  return std::nullopt;
-}
-
 std::any BasePlanProtoVisitor::visitStructSelect(
     const ::substrait::proto::Expression_MaskExpression_StructSelect&
         structure) {
@@ -600,9 +593,6 @@ std::any BasePlanProtoVisitor::visitAggregateFunction(
   for (const auto& sort : structure.sorts()) {
     visitSortField(sort);
   }
-  for (const auto& arg : structure.args()) {
-    visitExpression(arg);
-  }
   return std::nullopt;
 }
 
@@ -662,8 +652,13 @@ std::any BasePlanProtoVisitor::visitExpression(
       return visitSubquery(expression.subquery());
     case ::substrait::proto::Expression::RexTypeCase::kNested:
       return visitNested(expression.nested());
-    case ::substrait::proto::Expression::RexTypeCase::kEnum:
-      return visitEnum(expression.enum_());
+    case ::substrait::proto::Expression::RexTypeCase::kDynamicParameter:
+    case ::substrait::proto::Expression::RexTypeCase::kLambda:
+    case ::substrait::proto::Expression::RexTypeCase::kLambdaInvocation:
+    case ::substrait::proto::Expression::RexTypeCase::kExecutionContextVariable:
+    case ::substrait::proto::Expression::RexTypeCase::
+        kDetachedExpressionOrdinal:
+    case ::substrait::proto::Expression::RexTypeCase::kNamedLambdaReference:
     case ::substrait::proto::Expression::RexTypeCase::REX_TYPE_NOT_SET:
       break;
   }
@@ -682,8 +677,8 @@ std::any BasePlanProtoVisitor::visitMaskExpression(
 
 std::any BasePlanProtoVisitor::visitVirtualTable(
     const ::substrait::proto::ReadRel_VirtualTable& table) {
-  for (const auto& value : table.values()) {
-    visitExpressionLiteralStruct(value);
+  for (const auto& value : table.expressions()) {
+    visitNestedStruct(value);
   }
   return std::nullopt;
 }
@@ -714,9 +709,8 @@ std::any BasePlanProtoVisitor::visitExtensionTable(
 
 std::any BasePlanProtoVisitor::visitGrouping(
     const ::substrait::proto::AggregateRel_Grouping& grouping) {
-  for (const auto& expr : grouping.grouping_expressions()) {
-    visitExpression(expr);
-  }
+  // Groupings only hold references into AggregateRel.grouping_expressions,
+  // which are visited by visitAggregateRelation.
   return std::nullopt;
 }
 
@@ -829,6 +823,12 @@ std::any BasePlanProtoVisitor::visitFetchRelation(
   if (relation.has_common()) {
     visitRelationCommon(relation.common());
   }
+  if (relation.has_offset_expr()) {
+    visitExpression(relation.offset_expr());
+  }
+  if (relation.has_count_expr()) {
+    visitExpression(relation.count_expr());
+  }
   if (relation.has_advanced_extension()) {
     visitAdvancedExtension(relation.advanced_extension());
   };
@@ -842,6 +842,9 @@ std::any BasePlanProtoVisitor::visitAggregateRelation(
     const ::substrait::proto::AggregateRel& relation) {
   if (relation.has_common()) {
     visitRelationCommon(relation.common());
+  }
+  for (const auto& expr : relation.grouping_expressions()) {
+    visitExpression(expr);
   }
   for (const auto& grouping : relation.groupings()) {
     visitGrouping(grouping);
@@ -1025,11 +1028,9 @@ std::any BasePlanProtoVisitor::visitHashJoinRelation(
   if (relation.has_right()) {
     visitRelation(relation.right());
   }
-  for (const auto& key : relation.left_keys()) {
-    visitFieldReference(key);
-  }
-  for (const auto& key : relation.right_keys()) {
-    visitFieldReference(key);
+  for (const auto& key : relation.keys()) {
+    visitFieldReference(key.left());
+    visitFieldReference(key.right());
   }
   if (relation.has_post_join_filter()) {
     visitExpression(relation.post_join_filter());
@@ -1051,11 +1052,9 @@ std::any BasePlanProtoVisitor::visitMergeJoinRelation(
   if (relation.has_right()) {
     visitRelation(relation.right());
   }
-  for (const auto& key : relation.left_keys()) {
-    visitFieldReference(key);
-  }
-  for (const auto& key : relation.right_keys()) {
-    visitFieldReference(key);
+  for (const auto& key : relation.keys()) {
+    visitFieldReference(key.left());
+    visitFieldReference(key.right());
   }
   if (relation.has_post_join_filter()) {
     visitExpression(relation.post_join_filter());
@@ -1196,7 +1195,7 @@ std::any BasePlanProtoVisitor::visitRelationRoot(
 }
 
 std::any BasePlanProtoVisitor::visitExtensionUri(
-    const ::substrait::proto::extensions::SimpleExtensionURI& uri) {
+    const ::substrait::proto::extensions::SimpleExtensionURN& uri) {
   return std::nullopt;
 }
 
@@ -1231,7 +1230,7 @@ std::any BasePlanProtoVisitor::visitExpectedTypeUrl(const std::string& url) {
 }
 
 std::any BasePlanProtoVisitor::visitPlan(const ::substrait::proto::Plan& plan) {
-  for (const auto& uri : plan.extension_uris()) {
+  for (const auto& uri : plan.extension_urns()) {
     visitExtensionUri(uri);
   }
   for (const auto& extension : plan.extensions()) {

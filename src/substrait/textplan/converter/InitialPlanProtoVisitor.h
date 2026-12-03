@@ -36,7 +36,7 @@ class InitialPlanProtoVisitor : public BasePlanProtoVisitor {
       const ::substrait::proto::Expression& expression) override;
 
   std::any visitExtensionUri(
-      const ::substrait::proto::extensions::SimpleExtensionURI& uri) override;
+      const ::substrait::proto::extensions::SimpleExtensionURN& uri) override;
   std::any visitExtension(
       const ::substrait::proto::extensions::SimpleExtensionDeclaration&
           extension) override;
@@ -89,9 +89,9 @@ class InitialPlanProtoVisitor : public BasePlanProtoVisitor {
     }
   };
 
-  void addGroupingToRelation(
+  void addGroupingsToRelation(
       const std::shared_ptr<RelationData>& relationData,
-      const ::substrait::proto::AggregateRel_Grouping& grouping);
+      const ::substrait::proto::AggregateRel& aggregate);
 
   std::shared_ptr<SymbolTable> symbolTable_;
   std::shared_ptr<SubstraitErrorListener> errorListener_;

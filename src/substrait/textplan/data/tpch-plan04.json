@@ -1,51 +1,51 @@
 # select o.o_orderpriority, count(*) as order_count from "orders" o where o.o_orderdate >= date '1996-10-01' and o.o_orderdate < date '1996-10-01' + interval '3' month and exists ( select smoke.sh tpch_smoke.sh from "lineitem" l where l.l_orderkey = o.o_orderkey and l.l_commitdate < l.l_receiptdate ) group by o.o_orderpriority order by o.o_orderpriority
 {
-  "extensionUris": [{
-    "extensionUriAnchor": 4,
-    "uri": "/functions_aggregate_generic.yaml"
+  "extensionUrns": [{
+    "extensionUrnAnchor": 4,
+    "urn": "/functions_aggregate_generic.yaml"
   }, {
-    "extensionUriAnchor": 1,
-    "uri": "/functions_boolean.yaml"
+    "extensionUrnAnchor": 1,
+    "urn": "/functions_boolean.yaml"
   }, {
-    "extensionUriAnchor": 2,
-    "uri": "/functions_datetime.yaml"
+    "extensionUrnAnchor": 2,
+    "urn": "/functions_datetime.yaml"
   }, {
-    "extensionUriAnchor": 3,
-    "uri": "/functions_comparison.yaml"
+    "extensionUrnAnchor": 3,
+    "urn": "/functions_comparison.yaml"
   }],
   "extensions": [{
     "extensionFunction": {
-      "extensionUriReference": 1,
+      "extensionUrnReference": 1,
       "functionAnchor": 0,
       "name": "and:bool"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 1,
       "name": "gte:date_date"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 2,
       "name": "lt:date_date"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 3,
       "name": "add:date_year"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 4,
       "name": "equal:any_any"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 4,
+      "extensionUrnReference": 4,
       "functionAnchor": 5,
       "name": "count:any"
     }
@@ -150,7 +150,6 @@
                       "condition": {
                         "scalarFunction": {
                           "functionReference": 0,
-                          "args": [],
                           "outputType": {
                             "bool": {
                               "typeVariationReference": 0,
@@ -161,7 +160,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 1,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -196,7 +194,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 2,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -219,7 +216,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 3,
-                                      "args": [],
                                       "outputType": {
                                         "date": {
                                           "typeVariationReference": 0,
@@ -379,7 +375,6 @@
                                       "condition": {
                                         "scalarFunction": {
                                           "functionReference": 0,
-                                          "args": [],
                                           "outputType": {
                                             "bool": {
                                               "typeVariationReference": 0,
@@ -390,7 +385,6 @@
                                             "value": {
                                               "scalarFunction": {
                                                 "functionReference": 4,
-                                                "args": [],
                                                 "outputType": {
                                                   "bool": {
                                                     "typeVariationReference": 0,
@@ -430,7 +424,6 @@
                                             "value": {
                                               "scalarFunction": {
                                                 "functionReference": 2,
-                                                "args": [],
                                                 "outputType": {
                                                   "bool": {
                                                     "typeVariationReference": 0,
@@ -494,22 +487,11 @@
                 }
               },
               "groupings": [{
-                "groupingExpressions": [{
-                  "selection": {
-                    "directReference": {
-                      "structField": {
-                        "field": 0
-                      }
-                    },
-                    "rootReference": {
-                    }
-                  }
-                }]
+                "expressionReferences": [0]
               }],
               "measures": [{
                 "measure": {
                   "functionReference": 5,
-                  "args": [],
                   "sorts": [],
                   "phase": "AGGREGATION_PHASE_INITIAL_TO_RESULT",
                   "outputType": {
@@ -521,6 +503,17 @@
                   "invocation": "AGGREGATION_INVOCATION_ALL",
                   "arguments": [],
                   "options": []
+                }
+              }],
+              "groupingExpressions": [{
+                "selection": {
+                  "directReference": {
+                    "structField": {
+                      "field": 0
+                    }
+                  },
+                  "rootReference": {
+                  }
                 }
               }]
             }

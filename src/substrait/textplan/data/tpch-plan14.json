@@ -1,78 +1,78 @@
 # select 100.00 smoke.sh tpch_smoke.sh sum(case when p.p_type like 'PROMO%' then l.l_extendedprice smoke.sh tpch_smoke.sh (1 - l.l_discount) else 0 end) / sum(l.l_extendedprice smoke.sh tpch_smoke.sh (1 - l.l_discount)) as promo_revenue from "lineitem" l, "part" p where l.l_partkey = p.p_partkey and l.l_shipdate >= date '1994-08-01' and l.l_shipdate < date '1994-08-01' + interval '1' month
 {
-  "extensionUris": [{
-    "extensionUriAnchor": 1,
-    "uri": "/functions_boolean.yaml"
+  "extensionUrns": [{
+    "extensionUrnAnchor": 1,
+    "urn": "/functions_boolean.yaml"
   }, {
-    "extensionUriAnchor": 4,
-    "uri": "/functions_string.yaml"
+    "extensionUrnAnchor": 4,
+    "urn": "/functions_string.yaml"
   }, {
-    "extensionUriAnchor": 5,
-    "uri": "/functions_arithmetic_decimal.yaml"
+    "extensionUrnAnchor": 5,
+    "urn": "/functions_arithmetic_decimal.yaml"
   }, {
-    "extensionUriAnchor": 3,
-    "uri": "/functions_datetime.yaml"
+    "extensionUrnAnchor": 3,
+    "urn": "/functions_datetime.yaml"
   }, {
-    "extensionUriAnchor": 2,
-    "uri": "/functions_comparison.yaml"
+    "extensionUrnAnchor": 2,
+    "urn": "/functions_comparison.yaml"
   }],
   "extensions": [{
     "extensionFunction": {
-      "extensionUriReference": 1,
+      "extensionUrnReference": 1,
       "functionAnchor": 0,
       "name": "and:bool"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 2,
+      "extensionUrnReference": 2,
       "functionAnchor": 1,
       "name": "equal:any_any"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 2,
       "name": "gte:date_date"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 3,
       "name": "lt:date_date"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 3,
+      "extensionUrnReference": 3,
       "functionAnchor": 4,
       "name": "add:date_year"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 4,
+      "extensionUrnReference": 4,
       "functionAnchor": 5,
       "name": "like:vchar_vchar"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 5,
+      "extensionUrnReference": 5,
       "functionAnchor": 6,
       "name": "multiply:dec_dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 5,
+      "extensionUrnReference": 5,
       "functionAnchor": 7,
       "name": "subtract:dec_dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 5,
+      "extensionUrnReference": 5,
       "functionAnchor": 8,
       "name": "sum:dec"
     }
   }, {
     "extensionFunction": {
-      "extensionUriReference": 5,
+      "extensionUrnReference": 5,
       "functionAnchor": 9,
       "name": "divide:dec_dec"
     }
@@ -300,7 +300,6 @@
                       "condition": {
                         "scalarFunction": {
                           "functionReference": 0,
-                          "args": [],
                           "outputType": {
                             "bool": {
                               "typeVariationReference": 0,
@@ -311,7 +310,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 1,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -350,7 +348,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 2,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -385,7 +382,6 @@
                             "value": {
                               "scalarFunction": {
                                 "functionReference": 3,
-                                "args": [],
                                 "outputType": {
                                   "bool": {
                                     "typeVariationReference": 0,
@@ -408,7 +404,6 @@
                                   "value": {
                                     "scalarFunction": {
                                       "functionReference": 4,
-                                      "args": [],
                                       "outputType": {
                                         "date": {
                                           "typeVariationReference": 0,
@@ -454,7 +449,6 @@
                         "if": {
                           "scalarFunction": {
                             "functionReference": 5,
-                            "args": [],
                             "outputType": {
                               "bool": {
                                 "typeVariationReference": 0,
@@ -500,7 +494,6 @@
                         "then": {
                           "scalarFunction": {
                             "functionReference": 6,
-                            "args": [],
                             "outputType": {
                               "decimal": {
                                 "scale": 0,
@@ -525,7 +518,6 @@
                               "value": {
                                 "scalarFunction": {
                                   "functionReference": 7,
-                                  "args": [],
                                   "outputType": {
                                     "decimal": {
                                       "scale": 0,
@@ -591,7 +583,6 @@
                   }, {
                     "scalarFunction": {
                       "functionReference": 6,
-                      "args": [],
                       "outputType": {
                         "decimal": {
                           "scale": 0,
@@ -616,7 +607,6 @@
                         "value": {
                           "scalarFunction": {
                             "functionReference": 7,
-                            "args": [],
                             "outputType": {
                               "decimal": {
                                 "scale": 0,
@@ -669,12 +659,11 @@
                 }
               },
               "groupings": [{
-                "groupingExpressions": []
+                "expressionReferences": []
               }],
               "measures": [{
                 "measure": {
                   "functionReference": 8,
-                  "args": [],
                   "sorts": [],
                   "phase": "AGGREGATION_PHASE_INITIAL_TO_RESULT",
                   "outputType": {
@@ -704,7 +693,6 @@
               }, {
                 "measure": {
                   "functionReference": 8,
-                  "args": [],
                   "sorts": [],
                   "phase": "AGGREGATION_PHASE_INITIAL_TO_RESULT",
                   "outputType": {
@@ -731,13 +719,13 @@
                   }],
                   "options": []
                 }
-              }]
+              }],
+              "groupingExpressions": []
             }
           },
           "expressions": [{
             "scalarFunction": {
               "functionReference": 9,
-              "args": [],
               "outputType": {
                 "decimal": {
                   "scale": 2,
@@ -750,7 +738,6 @@
                 "value": {
                   "scalarFunction": {
                     "functionReference": 6,
-                    "args": [],
                     "outputType": {
                       "decimal": {
                         "scale": 2,
